@@ -16,3 +16,8 @@ it("never shows server text or non-API errors verbatim", () => {
   expect(errorMessage(e(500))).not.toContain("raw server text");
   expect(errorMessage(new Error("boom"))).not.toContain("boom");
 });
+it("maps status first: a 5xx with a non-Hugging Face code is our side", () => {
+  expect(errorMessage(e(500, "VALIDATION_FAILED"))).toMatch(/our side/i);
+  expect(errorMessage(e(503, "SLUG_TAKEN"))).toMatch(/our side/i);
+  expect(errorMessage(e(503, "HF_UNAVAILABLE"))).toMatch(/hugging face/i);
+});

@@ -38,7 +38,8 @@ const BY_STATUS: Record<number, string> = {
 
 export function errorMessage(err: unknown): string {
   if (!(err instanceof ApiError)) return "Something went wrong. Try again.";
+  if (err.status >= 500 && err.code !== "HF_UNAVAILABLE") return OUR_SIDE;
+  if (err.code === "BAD_RESPONSE") return OUR_SIDE;
   if (err.code && BY_CODE[err.code]) return BY_CODE[err.code];
-  if (err.status >= 500 || err.code === "BAD_RESPONSE") return OUR_SIDE;
   return BY_STATUS[err.status] ?? "Something went wrong. Try again.";
 }
