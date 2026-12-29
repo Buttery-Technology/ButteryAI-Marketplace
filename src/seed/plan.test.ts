@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api/client";
 import type { ListingAction, ProfileRequest, PublishRequest, PublishResponse, StaffActionRequest } from "@/api/types";
 import { fakeApi } from "@/test/fakeApi";
-import { listingDetail, listingSummary, profile as profileFixture } from "@/test/fixtures";
-import { PROFILE_KEY, planSeed, runSeed, SEED_ORDER, type SeedStep } from "./plan";
+import { listingDetail, listingSummary, profile as profileFixture, profileRef } from "@/test/fixtures";
+import { PROFILE_KEY, planSeed, probeSeed, runSeed, SEED_ORDER, type SeedStep } from "./plan";
 import type { SeedFile } from "./validate";
 
 const listingFor = (slug: string): PublishRequest => ({
@@ -271,5 +271,203 @@ describe("runSeed", () => {
     const result = await runSeed(createSteps().slice(0, 1), api, { log: (l) => lines.push(l) });
     expect(result.dropped).toBe(1);
     expect(lines[0]).toContain("manifest.nodes[0].features");
+  });
+});
+
+describe("probeSeed", () => {
+  const own = { id: "profile-id", handle: "buttery_team" };
+  const held = (publisher: string | undefined, status = "public") =>
+    listingDetail({ id: `held-${status}`, status: status as never, ...(publisher ? { publisher: profileRef({ handle: publisher }) } : { publisher: undefined }) });
+
+  const probeApi = (listings: Record<string, () => ReturnType<typeof listingDetail>> = {}, profileCall?: () => Promise<unknown>) => {
+    const calls: string[] = [];
+    const api = fakeApi({
+      getListing: async (slug) => {
+        calls.push(`listing:${slug}`);
+        const make = listings[slug];
+        if (!make) throw new ApiError(404, "NOT_FOUND", "No such listing.");
+        return make();
+      },
+      getProfile: async (handle) => {
+        calls.push(`profile:${handle}`);
+        if (!profileCall) throw new ApiError(404, "NOT_FOUND", "No such profile.");
+        return profileCall() as never;
+      },
+    });
+    return { api, calls };
+  };
+
+  it("stops on a foreign in-review listing under a seed slug and names the slug and its owner", async () => {
+    const { api } = probeApi({ [SEED_ORDER[5]]: () => held("someone_else", "inReview") });
+    const result = await probeSeed(files(), api, own);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems).toHaveLength(1);
+    expect(result.problems[0]).toContain(SEED_ORDER[5]);
+    expect(result.problems[0]).toContain("@someone_else");
+  });
+
+  it("stops on a foreign public listing instead of treating it as done", async () => {
+    const { api } = probeApi({ [SEED_ORDER[0]]: () => held("someone_else", "public") });
+    const result = await probeSeed(files(), api, own);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems[0]).toContain(SEED_ORDER[0]);
+    expect(result.problems[0]).toContain("@someone_else");
+  });
+
+  it("stops on a foreign listing in any other status", async () => {
+    for (const status of ["hidden", "draft"]) {
+      const { api } = probeApi({ [SEED_ORDER[1]]: () => held("someone_else", status) });
+      const result = await probeSeed(files(), api, own);
+      expect(result.ok).toBe(false);
+    }
+  });
+
+  it("stops on a listing that has no publisher", async () => {
+    const { api } = probeApi({ [SEED_ORDER[2]]: () => held(undefined) });
+    const result = await probeSeed(files(), api, own);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems[0]).toContain(SEED_ORDER[2]);
+    expect(result.problems[0]).toContain("no publisher");
+  });
+
+  it("treats a handle that differs only in case as another publisher", async () => {
+    const { api } = probeApi({ [SEED_ORDER[3]]: () => held("Buttery_Team", "inReview") });
+    const result = await probeSeed(files(), api, own);
+    expect(result.ok).toBe(false);
+  });
+
+  it("reports every collision, and returns no listing ids when any exist", async () => {
+    const { api } = probeApi({
+      [SEED_ORDER[0]]: () => held("buttery_team", "inReview"),
+      [SEED_ORDER[4]]: () => held("someone_else", "inReview"),
+      [SEED_ORDER[6]]: () => held("third_party", "public"),
+    });
+    const result = await probeSeed(files(), api, own);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems).toHaveLength(2);
+    expect(result.problems.join("\n")).toContain(SEED_ORDER[4]);
+    expect(result.problems.join("\n")).toContain(SEED_ORDER[6]);
+    expect("existing" in result).toBe(false);
+  });
+
+  it("keeps its own in-review listing for approval", async () => {
+    const { api } = probeApi({ [SEED_ORDER[0]]: () => held("buttery_team", "inReview") });
+    const result = await probeSeed(files(), api, own);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.existing[SEED_ORDER[0]]).toEqual({ id: "held-inReview", status: "inReview" });
+    expect(kinds(planSeed(files(), result.existing))).toEqual(["approve", ...Array(7).fill("create")]);
+  });
+
+  it("skips its own public listing", async () => {
+    const listings = Object.fromEntries(SEED_ORDER.map((slug) => [slug, () => held("buttery_team", "public")]));
+    const { api } = probeApi(listings);
+    const result = await probeSeed(files(), api, { ...own, status: "active" });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(planSeed(files(), result.existing)).toEqual([]);
+  });
+
+  it("leaves its own hidden listing alone and says so", async () => {
+    const { api } = probeApi({ [SEED_ORDER[1]]: () => held("buttery_team", "hidden") });
+    const result = await probeSeed(files(), api, own);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.left).toEqual([{ slug: SEED_ORDER[1], status: "hidden" }]);
+    expect(planSeed(files(), result.existing).map(slugOf)).not.toContain(SEED_ORDER[1]);
+  });
+
+  it("records a 410 as removed and leaves it alone", async () => {
+    const calls: string[] = [];
+    const api = fakeApi({
+      getListing: async (slug) => {
+        calls.push(slug);
+        if (slug === SEED_ORDER[2]) throw new ApiError(410, "LISTING_REMOVED", "This listing was removed.");
+        throw new ApiError(404, "NOT_FOUND", "No such listing.");
+      },
+      getProfile: async () => {
+        throw new ApiError(404, "NOT_FOUND", "No such profile.");
+      },
+    });
+    const result = await probeSeed(files(), api, own);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.existing[SEED_ORDER[2]]).toEqual({ id: "", status: "removed" });
+    expect(result.left).toEqual([{ slug: SEED_ORDER[2], status: "removed" }]);
+  });
+
+  it("records a 404 as missing and probes the slugs in seed order", async () => {
+    const { api, calls } = probeApi();
+    const result = await probeSeed(files(), api, own);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(Object.keys(result.existing)).toEqual([PROFILE_KEY]);
+    expect(calls).toEqual(SEED_ORDER.map((s) => `listing:${s}`));
+  });
+
+  it("rethrows any other error from a listing probe", async () => {
+    for (const status of [0, 401, 429, 500]) {
+      const api = fakeApi({
+        getListing: async () => {
+          throw new ApiError(status, undefined, "Request failed");
+        },
+      });
+      await expect(probeSeed(files(), api, own)).rejects.toMatchObject({ status });
+    }
+  });
+
+  it("stops when the session profile has another handle, without probing any listing", async () => {
+    const { api, calls } = probeApi();
+    const result = await probeSeed(files(), api, { id: "p2", handle: "someone_else" });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems[0]).toContain("someone_else");
+    expect(calls).toEqual([]);
+  });
+
+  it("takes the session's buttery_team profile as the existing profile", async () => {
+    const { api, calls } = probeApi();
+    const result = await probeSeed(files(), api, { ...own, status: "suspended" });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.existing[PROFILE_KEY]).toEqual({ id: "profile-id", status: "suspended" });
+    expect(calls.some((c) => c.startsWith("profile:"))).toBe(false);
+  });
+
+  it("defaults the existing profile's status to active", async () => {
+    const { api } = probeApi();
+    const result = await probeSeed(files(), api, own);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.existing[PROFILE_KEY]).toEqual({ id: "profile-id", status: "active" });
+  });
+
+  it("stops when the session has no profile and the handle belongs to another account", async () => {
+    const { api, calls } = probeApi({}, async () => profileFixture());
+    const result = await probeSeed(files(), api, undefined);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems[0]).toContain("buttery_team");
+    expect(calls).toEqual(["profile:buttery_team"]);
+  });
+
+  it("plans the profile step when the session has none and the handle is free", async () => {
+    const { api } = probeApi();
+    const result = await probeSeed(files(), api, undefined);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(PROFILE_KEY in result.existing).toBe(false);
+    expect(kinds(planSeed(files(), result.existing))).toEqual(["profile", ...Array(8).fill("create")]);
+  });
+
+  it("rethrows any other error from the handle lookup", async () => {
+    const { api } = probeApi({}, async () => {
+      throw new ApiError(500, undefined, "Request failed");
+    });
+    await expect(probeSeed(files(), api, undefined)).rejects.toMatchObject({ status: 500 });
   });
 });

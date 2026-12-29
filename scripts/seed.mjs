@@ -5,7 +5,6 @@ import { createServer } from "vite";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SEED_DIR = new URL("./seed/", import.meta.url);
 const SESSION_ENV = "MARKETPLACE_SEED_SESSION";
-const HANDLE = "buttery_team";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const USAGE = `Usage: node scripts/seed.mjs --base <apiRoot> [--dry-run]
 
@@ -67,7 +66,7 @@ async function main() {
     const { createClient } = await server.ssrLoadModule("/src/api/client.ts");
     const { makeApi } = await server.ssrLoadModule("/src/api/marketplace.ts");
     const { loadSession } = await server.ssrLoadModule("/src/session/session.ts");
-    const { SEED_ORDER, PROFILE_KEY, planSeed, runSeed } = await server.ssrLoadModule("/src/seed/plan.ts");
+    const { SEED_ORDER, SEED_HANDLE, PROFILE_KEY, planSeed, probeSeed, runSeed } = await server.ssrLoadModule("/src/seed/plan.ts");
     const { validateSeed } = await server.ssrLoadModule("/src/seed/validate.ts");
 
     const profile = readJson("profile.json");
@@ -95,23 +94,11 @@ async function main() {
     if (!state.isStaff) return fail("The session is not a staff account.");
     console.log("session   signed in, staff");
 
-    const existing = {};
-    if (state.profile) {
-      if (state.profile.handle !== HANDLE) {
-        return fail(`This account already has the handle ${state.profile.handle}. Use the Buttery team account.`);
-      }
-      existing[PROFILE_KEY] = { id: state.profile.id, status: state.profile.status ?? "active" };
-    } else {
-      const taken = await api.getProfile(HANDLE).then(
-        () => true,
-        (error) => {
-          if (statusOf(error) === 404) return false;
-          throw error;
-        },
-      );
-      if (taken) return fail(`The handle ${HANDLE} belongs to a different account.`);
-    }
-    console.log(`profile   ${HANDLE}  ${existing[PROFILE_KEY] ? "exists" : "missing"}`);
+    const probe = await probeSeed(files, api, state.profile);
+    if (!probe.ok) return fail(probe.problems.join("\n"));
+    const { existing, left } = probe;
+    console.log(`profile   ${SEED_HANDLE}  ${existing[PROFILE_KEY] ? "exists" : "missing"}`);
+    for (const { slug, status } of left) console.log(`leave     ${slug}  status ${status}, left alone`);
 
     const seen = new Set();
     for (const { listing } of files) {
@@ -126,29 +113,13 @@ async function main() {
       }
     }
 
-    for (const { listing } of files) {
-      try {
-        const found = await api.getListing(listing.slug);
-        existing[listing.slug] = { id: found.id, status: found.status };
-      } catch (error) {
-        if (statusOf(error) === 410) existing[listing.slug] = { id: "", status: "removed" };
-        else if (statusOf(error) !== 404) throw error;
-      }
-    }
-    for (const { listing } of files) {
-      const found = existing[listing.slug];
-      if (found && found.status !== "public" && found.status !== "inReview") {
-        console.log(`leave     ${listing.slug}  status ${found.status}, left alone`);
-      }
-    }
-
     const steps = planSeed(files, existing);
     const count = (kind) => steps.filter((s) => s.kind === kind).length;
     const summary = `${count("profile")} profile, ${count("create")} create, ${count("approve")} approve`;
 
     if (dryRun) {
       for (const step of steps) {
-        if (step.kind === "profile") console.log(`plan      profile  ${HANDLE}`);
+        if (step.kind === "profile") console.log(`plan      profile  ${SEED_HANDLE}`);
         else if (step.kind === "create") console.log(`plan      create   ${step.file.listing.slug}`);
         else console.log(`plan      approve  ${step.slug}`);
       }

@@ -16,7 +16,9 @@ export const SEED_ORDER: readonly string[] = [
   "document-qa",
 ];
 
-export const PROFILE_KEY = "profile:buttery_team";
+export const SEED_HANDLE = "buttery_team";
+
+export const PROFILE_KEY = `profile:${SEED_HANDLE}`;
 
 export type SeedStep =
   | { kind: "profile" }
@@ -50,6 +52,65 @@ export function planSeed(files: SeedFile[], existing: Existing): SeedStep[] {
     else if (found.status === "inReview") lead.push({ kind: "approve", slug });
   }
   return [...lead, ...creates];
+}
+
+export type SeedProbeApi = Pick<Api, "getProfile" | "getListing">;
+
+export type SeedSessionProfile = { id: string; handle: string; status?: string };
+
+export type SeedProbe =
+  | { ok: true; existing: Existing; left: { slug: string; status: string }[] }
+  | { ok: false; problems: string[] };
+
+const missing = (error: unknown) => error instanceof ApiError && error.status === 404;
+const gone = (error: unknown) => error instanceof ApiError && error.status === 410;
+
+export async function probeSeed(files: SeedFile[], api: SeedProbeApi, own: SeedSessionProfile | undefined): Promise<SeedProbe> {
+  const existing: Existing = {};
+
+  if (own) {
+    if (own.handle !== SEED_HANDLE) {
+      return { ok: false, problems: [`This account already has the handle ${own.handle}. Use the ${SEED_HANDLE} account.`] };
+    }
+    existing[PROFILE_KEY] = { id: own.id, status: own.status ?? "active" };
+  } else {
+    const taken = await api.getProfile(SEED_HANDLE).then(
+      () => true,
+      (error: unknown) => {
+        if (missing(error)) return false;
+        throw error;
+      },
+    );
+    if (taken) return { ok: false, problems: [`The handle ${SEED_HANDLE} belongs to a different account.`] };
+  }
+
+  const problems: string[] = [];
+  const left: { slug: string; status: string }[] = [];
+  for (const { file, listing } of files) {
+    const slug = listing.slug;
+    if (slug === undefined) throw new Error(`${file} has no slug`);
+    let found;
+    try {
+      found = await api.getListing(slug);
+    } catch (error) {
+      if (gone(error)) {
+        existing[slug] = { id: "", status: "removed" };
+        left.push({ slug, status: "removed" });
+        continue;
+      }
+      if (missing(error)) continue;
+      throw error;
+    }
+    if (found.publisher?.handle !== SEED_HANDLE) {
+      const owner = found.publisher ? `@${found.publisher.handle}` : "a listing with no publisher";
+      problems.push(`Slug collision: ${slug} is held by ${owner}, not @${SEED_HANDLE}. Nothing was written.`);
+      continue;
+    }
+    existing[slug] = { id: found.id, status: found.status };
+    if (found.status !== "public" && found.status !== "inReview") left.push({ slug, status: found.status });
+  }
+
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, existing, left };
 }
 
 const failure = (error: unknown): string => {
