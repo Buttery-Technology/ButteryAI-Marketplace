@@ -15,4 +15,4 @@ Build-time settings (key names only, set in the deploy workflow): `VITE_API_URL`
 
 ## Scheduled refresh
 
-In a public repo GitHub disables scheduled workflows after 60 days with no repository activity. A new commit, or re-enabling `deploy.yml` in the Actions tab, restores the 15-minute refresh. Until then the static pages keep hidden and removed listings.
+In a public repo GitHub disables scheduled workflows after 60 days with no repository activity. A commit within 60 days keeps the 15-minute refresh running; once it is disabled, re-enable `deploy.yml` in the Actions tab (or `gh workflow enable deploy.yml`). Until then the static pages keep hidden and removed listings.
