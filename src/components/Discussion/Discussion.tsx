@@ -133,7 +133,7 @@ export function Discussion({ listingID, initial }: Props) {
         resetOnSuccess
         onSubmit={async ({ body }) => {
           const created = await api.postComment(listingID, { body });
-          setItems((have) => [created, ...have.filter((c) => c.id !== created.id)]);
+          setItems((have) => [created, ...have.filter((c) => c.id.toLowerCase() !== created.id.toLowerCase())]);
         }}
       />
     );

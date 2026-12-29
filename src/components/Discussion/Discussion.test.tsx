@@ -45,6 +45,20 @@ describe("Discussion", () => {
     expect((screen.getByLabelText("Add a comment") as HTMLTextAreaElement).value).toBe("");
   });
 
+  it("a posted comment replaces a listed copy whose id differs only in case", async () => {
+    const postComment = vi.fn(async (_id: string, body: CommentRequest) =>
+      comment({ id: NEW, author: { handle: "lee_2", displayName: "Lee" }, body: body.body }),
+    );
+    const r = show({
+      initial: page([comment({ id: NEW.toLowerCase(), author: { handle: "lee_2", displayName: "Lee" }, body: "Old copy." })]),
+      api: { postComment },
+    });
+    await r.user.type(screen.getByLabelText("Add a comment"), "Fresh copy.");
+    await r.user.click(screen.getByRole("button", { name: "Post comment" }));
+    await waitFor(() => expect(screen.getAllByRole("article")[0].textContent).toContain("Fresh copy."));
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+  });
+
   it("posts a reply with parentID and nests it", async () => {
     const postComment = vi.fn(async (_id: string, body: CommentRequest) =>
       comment({ id: REPLY, parentID: body.parentID, author: { handle: "lee_2", displayName: "Lee" }, body: body.body, replies: undefined }),

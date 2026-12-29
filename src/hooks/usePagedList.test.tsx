@@ -37,6 +37,16 @@ describe("usePagedList", () => {
     expect(result.current.hasMore).toBe(false);
   });
 
+  it("treats ids that differ only in case as the same item", async () => {
+    const fetchPage = vi.fn<PageFetcher<Item>>(async () =>
+      pageOf(items("6f9619ff-8b86-d011-b42d-00c04fc964ff", "c"), false, 1),
+    );
+    const { result } = renderHook(() => usePagedList(fetchPage, pageOf(items("6F9619FF-8B86-D011-B42D-00C04FC964FF"), true)));
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.items.map((i) => i.id)).toEqual(["6F9619FF-8B86-D011-B42D-00C04FC964FF", "c"]);
+  });
+
   it("a failed page keeps the items and sets failure; retry asks for the same offset and clears it", async () => {
     const boom = new Error("down");
     const fetchPage = vi

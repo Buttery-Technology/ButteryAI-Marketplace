@@ -16,8 +16,14 @@ export type PagedList<T> = {
 export type PagedListOptions = { pageSize?: number };
 
 const appendNew = <T extends { id: string }>(have: T[], more: T[]) => {
-  const seen = new Set(have.map((i) => i.id));
-  return [...have, ...more.filter((i) => !seen.has(i.id))];
+  const seen = new Set(have.map((i) => i.id.toLowerCase()));
+  const fresh = more.filter((i) => {
+    const key = i.id.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return [...have, ...fresh];
 };
 
 export function usePagedList<T extends { id: string }>(
