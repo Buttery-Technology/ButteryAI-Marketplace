@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/client";
 import type { Api } from "@/api/marketplace";
 import type { HFInfo } from "@/api/types";
@@ -13,7 +13,6 @@ const listing = listingSummary({
   slug: undefined,
   kind: "hfModel",
   title: "meta-llama/Llama-3.1-8B",
-  model: "meta-llama/Llama-3.1-8B",
   publisher: undefined,
 });
 
@@ -35,6 +34,8 @@ const renderHF = (api: Api, route = "/models/hf/meta-llama/Llama-3.1-8B") =>
   renderWithApp(<HFModelDetail />, { api, route, path: "/models/hf/:owner/:repo", session: signedOut });
 
 const fact = (label: string) => screen.getByText(label, { selector: "dt" }).nextElementSibling as HTMLElement;
+
+afterEach(() => Reflect.deleteProperty(navigator, "share"));
 
 describe("HFModelDetail", () => {
   it("shows every fact the repository reports", async () => {
@@ -151,6 +152,18 @@ describe("HFModelDetail", () => {
     expect(await screen.findByText("Caught two auto-renewal clauses.")).toBeTruthy();
     expect(getListing).toHaveBeenCalledWith(IDS.listing2);
     expect(screen.getByText("Does it handle NDAs?")).toBeTruthy();
+  });
+
+  it("shares the Hugging Face page, not a system path", async () => {
+    const share = vi.fn(async () => {});
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    const r = renderHF(hfApi().api);
+    await screen.findByRole("heading", { level: 1 });
+    await r.user.click(screen.getByRole("button", { name: "Share" }));
+    expect(share).toHaveBeenCalledWith({
+      title: "meta-llama/Llama-3.1-8B",
+      url: "https://marketplace.butteryai.com/models/hf/meta-llama/Llama-3.1-8B",
+    });
   });
 
   it("sets the page title", async () => {

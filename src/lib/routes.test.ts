@@ -29,6 +29,11 @@ describe("listingPath", () => {
     ["model missing provider", listingSummary({ kind: "model", slug: undefined, id: "ID2", provider: undefined, model: "x" }), "/systems/ID2"],
     ["hfModel", listingSummary({ kind: "hfModel", slug: undefined, model: "meta-llama/Llama-3.1-8B" }), "/models/hf/meta-llama/Llama-3.1-8B"],
     ["hfModel fallback", listingSummary({ kind: "hfModel", slug: undefined, id: "ID3", model: "not a repo" }), "/systems/ID3"],
-    ["hfModel no model", listingSummary({ kind: "hfModel", slug: undefined, id: "ID4", model: undefined }), "/systems/ID4"],
+    ["hfModel no model, title not a repo", listingSummary({ kind: "hfModel", slug: undefined, id: "ID4", model: undefined }), "/systems/ID4"],
+    [
+      "hfModel with no model, titled by repo id",
+      listingSummary({ kind: "hfModel", slug: undefined, id: "ID5", model: undefined, title: "meta-llama/Llama-3.1-8B" }),
+      "/models/hf/meta-llama/Llama-3.1-8B",
+    ],
   ])("%s", (_name, listing, path) => expect(listingPath(listing)).toBe(path));
 });

@@ -47,6 +47,12 @@ describe("ListingTile", () => {
     expect(screen.getByRole("link", { name: /GPT-5/ }).getAttribute("href")).toBe("/models/openai/gpt-5");
   });
 
+  it("links a Hugging Face listing, which has no model, to its repository page", () => {
+    const hf = listingSummary({ kind: "hfModel", slug: undefined, publisher: undefined, model: undefined, title: "meta-llama/Llama-3.1-8B" });
+    renderWithApp(<ListingTile listing={hf} />);
+    expect(screen.getByRole("link", { name: /meta-llama\/Llama-3.1-8B/ }).getAttribute("href")).toBe("/models/hf/meta-llama/Llama-3.1-8B");
+  });
+
   it("copes with a listing that has no categories or summary", () => {
     renderWithApp(<ListingTile listing={listingSummary({ categories: [], summary: "" })} />);
     expect(screen.getByText("Contract Reviewer")).toBeTruthy();
