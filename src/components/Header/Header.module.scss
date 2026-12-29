@@ -1,0 +1,132 @@
+@use "@/styles/mixins" as *;
+@use "@/styles/tokens" as *;
+
+$glass: rgba(255, 255, 255, 0.82);
+$shadow: 0 8px 24px rgba(5, 17, 34, 0.08);
+
+.header {
+  position: sticky;
+  top: 16px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1180px;
+  margin: 16px auto 0;
+  padding: 0 24px;
+
+  @include mq(600) {
+    padding: 0 12px;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 18px 0 6px;
+  border: 1px solid $hairline;
+  border-radius: $radius-pill;
+  background: $glass;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: $shadow;
+  color: $text;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 2px;
+  }
+}
+
+.brandMark {
+  width: 44px;
+  height: 44px;
+  filter: drop-shadow(0 3px 8px rgba(5, 17, 34, 0.14));
+}
+
+.brandText {
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 18px;
+
+  @include mq(480) {
+    display: none;
+  }
+}
+
+.menu {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 50px;
+  padding: 0 8px;
+  border: 1px solid $hairline;
+  border-radius: $radius-cta;
+  background: $glass;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: $shadow;
+
+  &:empty {
+    visibility: hidden;
+  }
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: $radius-pill;
+  background: none;
+  color: $text;
+  font-family: var(--sf-pro-text);
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s $ease;
+
+  &:hover {
+    color: $blue;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 2px;
+  }
+
+  @include mq(480) {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+}
+
+.active {
+  color: $blue;
+}
+
+.badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: $radius-pill;
+  background: $blue;
+  color: var(--white-light);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: #d8dde1;
+}
