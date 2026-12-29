@@ -56,10 +56,8 @@ export function createClient({ apiRoot, fetchFn = globalFetch, now = Date.now }:
     if (now() < blocked) throw new ApiError(429, "RATE_LIMITED_LOCAL", "Rate limited. Wait a minute before trying again.");
     const headers: Record<string, string> = { Accept: "application/json" };
     const init: RequestInit = { method, credentials: "include", headers };
-    if (body !== undefined) {
-      headers["Content-Type"] = "application/json";
-      init.body = JSON.stringify(body);
-    }
+    if (method !== "GET") headers["Content-Type"] = "application/json";
+    if (body !== undefined) init.body = JSON.stringify(body);
     let res: Response;
     try {
       res = await fetchFn(`${apiRoot}${path}${queryString(query)}`, init);

@@ -27,6 +27,16 @@ describe("client", () => {
     expect(Object.keys(init.headers as Record<string, string>).sort()).toEqual(["Accept", "Content-Type"]);
     expect(init.body).toBe('{"note":"n"}');
   });
+  it("sends Content-Type on body-less writes", async () => {
+    for (const method of ["DELETE", "PUT", "POST"] as const) {
+      const { client, fetchFn } = setup(res(204));
+      await client.send(method, "/marketplace/listings/1/favorite");
+      const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+      expect(init.method).toBe(method);
+      expect(init.headers).toEqual({ Accept: "application/json", "Content-Type": "application/json" });
+      expect(init.body).toBeUndefined();
+    }
+  });
   it("resolves undefined on 204", async () => {
     expect(await setup(res(204)).client.send("PUT", "/marketplace/listings/1/favorite")).toBeUndefined();
   });
