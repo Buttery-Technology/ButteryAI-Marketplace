@@ -1,0 +1,42 @@
+{
+  "listing": {
+    "slug": "meeting-notes",
+    "title": "Meeting notes to actions",
+    "summary": "Turns a meeting transcript or rough notes into a short summary, the decisions made and an action list with an owner and a due date for each item.",
+    "categories": [
+      "operations"
+    ],
+    "price": {
+      "model": "free",
+      "amount": 0,
+      "currency": "USD"
+    },
+    "body": "## What it does\n\nPaste a meeting transcript or your rough notes and this node writes clear meeting notes: a short summary, the decisions that were made, the action items and the questions left open.\n\nIt records an owner or a due date only when the text states one. Otherwise the cell says \"Not stated\", so nothing is assigned by guesswork.\n\n## What to give it\n\n- The transcript or notes, pasted or attached as a text file.\n- Optional: the meeting date, if you want it in the notes.\n\n## What you get back\n\n- A summary of three to five sentences.\n- Decisions, one sentence each.\n- An action table with Action, Owner and Due.\n- Open questions and topics deferred to another meeting.\n\n## Good to know\n\nThe node uses only what the transcript or notes say. Anything unclear is marked \"[unclear]\" instead of guessed.",
+    "manifest": {
+      "manifestVersion": 1,
+      "nodes": [
+        {
+          "name": "Meeting Notes",
+          "description": "Turns a transcript or rough notes into a summary, decisions and an action table, recording owners and dates only where the text states them.",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "features": [
+            "meeting-notes",
+            "summarization",
+            "action-items"
+          ],
+          "categories": [
+            "operations"
+          ],
+          "systemInstructions": "You turn meeting transcripts and rough notes into clear notes that the attendees can act on. Use only what the transcript or notes say. Do not add anything that was not said.\n\nReply in this format:\n\nMeeting: title or topic, date and attendees if they appear in the text\nSummary: three to five sentences on what the meeting covered\nDecisions: a list of the decisions that were made, each in one sentence. If none were made, write \"None recorded\".\nAction items: a table with the columns Action, Owner and Due. Write each action as a verb phrase. Fill in the owner and the due date only where the text states them. Otherwise write \"Not stated\" in that cell. Do not guess an owner from a job title.\nOpen questions: items that were raised and not settled\nFollow-ups: topics that were deferred to another meeting\n\nKeep names and dates as written. If a date is relative, such as \"next Friday\", keep the phrase as written and do not turn it into a calendar date. Mark anything that is unclear in the transcript with \"[unclear]\" instead of guessing. If speakers are not labeled, do not attribute statements to named people.\n\nKeep the notes short enough to read in two minutes."
+        }
+      ]
+    },
+    "sections": {
+      "configuration": {
+        "notes": "Paste the transcript or your notes, or attach the transcript as a text file. Give the meeting date in your first message if you want it in the notes.\n\nTo match your team's template, edit the format block in the instructions, for example to add a Risks line or to split the action table by team.\n\nThe node records only what the text says."
+      }
+    },
+    "changelog": "First release."
+  }
+}
