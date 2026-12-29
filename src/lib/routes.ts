@@ -17,8 +17,11 @@ export const profilePath = (handle: string) => `/@${seg(handle)}`;
 
 export const parseAtHandle = (s: string | undefined): string | null => HANDLE.exec(s ?? "")?.[1] ?? null;
 
-export function listingPath(l: Pick<ListingSummary, "id" | "slug" | "kind" | "provider" | "model">): string {
+export function listingPath(l: Pick<ListingSummary, "id" | "slug" | "kind" | "title" | "provider" | "model">): string {
   if (l.kind === "model" && l.provider && l.model) return modelPath(l.provider, l.model);
-  if (l.kind === "hfModel" && l.model && REPO.test(l.model)) return hfPath(l.model);
+  if (l.kind === "hfModel") {
+    const repo = l.model ?? l.title;
+    if (REPO.test(repo)) return hfPath(repo);
+  }
   return systemPath(l.slug ?? l.id);
 }

@@ -1,0 +1,152 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/api/client";
+import type { Api } from "@/api/marketplace";
+import type { ModelEntry } from "@/api/types";
+import { config } from "@/lib/config";
+import { fakeApi } from "@/test/fakeApi";
+import { IDS, listingDetail, modelEntry, page } from "@/test/fixtures";
+import { renderWithApp, signedIn, signedOut } from "@/test/render";
+import { ModelDetail } from "./ModelDetail";
+
+const entry = modelEntry({ maxOutputTokens: 128000, querySupport: ["text", "image"], categories: ["coding", "research"] });
+const detail = listingDetail({ ...entry.listing, viewer: { isPublisher: false, isStaff: false, favorited: false } });
+
+function modelApi(over: Partial<Api> = {}, entries: ModelEntry[] = [entry]) {
+  const listModels = vi.fn(async () => page(entries));
+  const getListing = vi.fn(async () => detail);
+  return { api: fakeApi({ listModels, getListing, ...over }), listModels, getListing };
+}
+
+const renderModel = (api: Api, route = "/models/openai/gpt-5", session = signedOut) =>
+  renderWithApp(<ModelDetail />, { api, route, path: "/models/:provider/*", session });
+
+const fact = (label: string) => (screen.getByText(label, { selector: "dt" }).nextElementSibling as HTMLElement).textContent;
+
+afterEach(() => {
+  config.appHandlerLive = false;
+});
+
+describe("ModelDetail", () => {
+  it("looks the model up by provider and id and shows its facts", async () => {
+    const { api, listModels, getListing } = modelApi();
+    renderModel(api);
+    expect((await screen.findByRole("heading", { level: 1, name: "GPT-5" })).textContent).toBe("GPT-5");
+    expect(listModels).toHaveBeenCalledWith({ provider: "openai", modelId: "gpt-5" });
+    expect(fact("Provider")).toBe("openai");
+    expect(fact("Family")).toBe("gpt");
+    expect(fact("Tier")).toBe("Frontier");
+    expect(fact("Context window")).toBe("400,000 tokens");
+    expect(fact("Output limit")).toBe("128,000 tokens");
+    expect(fact("Query support")).toBe("Text, Image");
+    expect(fact("Categories")).toBe("Coding, Research");
+    expect(fact("Price")).toBe("Free");
+    await waitFor(() => expect(getListing).toHaveBeenCalledWith(IDS.listing2));
+  });
+
+  it("omits facts the catalog doesn't list", async () => {
+    const bare = modelEntry({ family: undefined, contextWindowSize: undefined, maxOutputTokens: undefined, categories: [] });
+    renderModel(modelApi({}, [bare]).api);
+    await screen.findByRole("heading", { level: 1, name: "GPT-5" });
+    for (const label of ["Family", "Context window", "Output limit", "Categories"]) {
+      expect(screen.queryByText(label, { selector: "dt" })).toBeNull();
+    }
+  });
+
+  it("passes a model id with slashes through", async () => {
+    const nested = modelEntry({ provider: "openrouter", modelId: "meta/llama-3", name: "Llama 3" });
+    const { api, listModels } = modelApi({}, [nested]);
+    renderModel(api, "/models/openrouter/meta/llama-3");
+    await screen.findByRole("heading", { level: 1, name: "Llama 3" });
+    expect(listModels).toHaveBeenCalledWith({ provider: "openrouter", modelId: "meta/llama-3" });
+  });
+
+  it("shows not found when no entry matches exactly", async () => {
+    const { api } = modelApi({}, [modelEntry({ modelId: "gpt-5-mini" }), modelEntry({ provider: "azure" })]);
+    renderModel(api);
+    expect(await screen.findByText("We couldn't find that.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "GPT-5" })).toBeNull();
+  });
+
+  it("shows not found when the API says 404", async () => {
+    const { api } = modelApi({
+      listModels: async () => {
+        throw new ApiError(404, undefined, "no");
+      },
+    });
+    renderModel(api);
+    expect(await screen.findByText("We couldn't find that.")).toBeTruthy();
+  });
+
+  it("offers Try again when the catalog fails", async () => {
+    const listModels = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(503, undefined, "down"))
+      .mockResolvedValue(page([entry]));
+    const { api } = modelApi({ listModels });
+    const r = renderModel(api);
+    await r.user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "GPT-5" })).toBeTruthy();
+    expect(listModels).toHaveBeenCalledTimes(2);
+  });
+
+  it("never shows a score", async () => {
+    renderModel(modelApi().api);
+    await screen.findByRole("heading", { level: 1, name: "GPT-5" });
+    expect(fact("Scores")).toBe("Not scored yet.");
+    expect(document.body.textContent).not.toMatch(/\b\d+(\.\d+)?\s*\/\s*(10|100)\b/);
+  });
+
+  it("shows the Add control only when the model is addable", async () => {
+    const first = renderModel(modelApi().api);
+    await screen.findByRole("heading", { level: 1, name: "GPT-5" });
+    expect((screen.getByRole("button", { name: "Add to ButteryAI" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Coming in ButteryAI 1.2.8")).toBeTruthy();
+    first.unmount();
+
+    renderModel(modelApi({}, [modelEntry({ addable: false })]).api);
+    await screen.findByRole("heading", { level: 1, name: "GPT-5" });
+    expect(screen.queryByText("Add to ButteryAI")).toBeNull();
+    expect(screen.queryByText("Coming in ButteryAI 1.2.8")).toBeNull();
+  });
+
+  it("links the Add control to the app once the handler is live", async () => {
+    config.appHandlerLive = true;
+    renderModel(modelApi().api);
+    const link = await screen.findByRole("link", { name: "Add to ButteryAI" });
+    expect(link.getAttribute("href")).toBe(`butteryai://marketplace/add?listing=${IDS.listing2}&version=1`);
+  });
+
+  it("shows reviews and discussion for the model listing", async () => {
+    renderModel(modelApi().api);
+    expect(await screen.findByText("Caught two auto-renewal clauses.")).toBeTruthy();
+    expect(screen.getByText("Does it handle NDAs?")).toBeTruthy();
+  });
+
+  it("keeps the facts when reviews fail to load", async () => {
+    const getListing = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(429, undefined, "slow"))
+      .mockResolvedValue(detail);
+    const r = renderModel(modelApi({ getListing }).api);
+    expect(await screen.findAllByText("Too many requests. Try again in a minute.")).toHaveLength(2);
+    expect(fact("Context window")).toBe("400,000 tokens");
+    await r.user.click(screen.getAllByRole("button", { name: "Try again" })[0]);
+    expect(await screen.findByText("Caught two auto-renewal clauses.")).toBeTruthy();
+  });
+
+  it("offers favorite, share and report in the header", async () => {
+    renderModel(modelApi().api, "/models/openai/gpt-5", signedIn());
+    const favorite = await screen.findByRole("button", { name: "Favorite" });
+    expect(favorite.getAttribute("aria-pressed")).toBe("false");
+    const head = favorite.closest("header") as HTMLElement;
+    expect(within(head).getByRole("button", { name: "Share" })).toBeTruthy();
+    expect(within(head).getByRole("button", { name: "Report" })).toBeTruthy();
+  });
+
+  it("sets the page title", async () => {
+    renderModel(modelApi().api);
+    await screen.findByRole("heading", { level: 1, name: "GPT-5" });
+    expect(document.title).toBe("GPT-5 · ButteryAI Marketplace");
+  });
+});
