@@ -1,0 +1,44 @@
+@use "@/styles/tokens" as *;
+
+.list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.link {
+  font-weight: 600;
+
+  &[aria-current="page"] {
+    color: $text;
+  }
+}
+
+.current {
+  padding: 1px 8px;
+  border: 1px solid $hairline;
+  border-radius: $radius-pill;
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-secondary;
+}
+
+.date {
+  font-size: 13px;
+  color: $text-secondary;
+}
+
+.changelog {
+  margin: 2px 0 0;
+  color: $text-secondary;
+  white-space: pre-wrap;
+}

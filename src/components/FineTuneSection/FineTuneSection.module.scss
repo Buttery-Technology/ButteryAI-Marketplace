@@ -1,0 +1,54 @@
+@use "@/styles/tokens" as *;
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  column-gap: 10px;
+
+  dt {
+    color: $text-secondary;
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+  }
+
+  a {
+    color: $blue;
+  }
+}
+
+.weights {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.meta,
+.muted {
+  color: $text-secondary;
+}
+
+.sha {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  padding: 1px 8px;
+  border: 1px solid $hairline;
+  border-radius: $radius-pill;
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-secondary;
+}
