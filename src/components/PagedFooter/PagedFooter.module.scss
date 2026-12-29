@@ -3,6 +3,12 @@
 .note {
   margin: 0;
   color: $text-secondary;
+
+  a {
+    color: $blue;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 }
 
 .error {
