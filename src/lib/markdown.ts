@@ -33,7 +33,9 @@ export function renderMarkdown(src: string): string {
       ALLOWED_ATTR: ["href", "title"],
       ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
       FORBID_TAGS,
-      KEEP_CONTENT: false,
+      ALLOW_ARIA_ATTR: false,
+      ALLOW_DATA_ATTR: false,
+      KEEP_CONTENT: true,
     })
     .trim();
 }

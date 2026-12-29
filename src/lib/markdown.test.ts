@@ -43,3 +43,35 @@ describe("renderMarkdown extras", () => {
     expect(html("| a | b |\n|---|---|\n| 1 | 2 |")).toContain("<td>1</td>");
   });
 });
+
+describe("renderMarkdown attributes and unlisted tags", () => {
+  it("strips aria and data attributes from links and paragraphs", () => {
+    const link = html('<a href="https://x.test" aria-label="Official ButteryAI download" data-x="1">click</a>');
+    expect(link).toContain('href="https://x.test"');
+    expect(link).not.toMatch(/aria-|data-/i);
+    const para = html('<p aria-hidden="true" data-x="1">disclosure</p>');
+    expect(para).toContain("disclosure");
+    expect(para).not.toMatch(/aria-|data-/i);
+  });
+  it("keeps the text inside tags that are not allowed", () => {
+    const out = html("before <span>span text</span> <kbd>Ctrl</kbd> <sup>2</sup> after");
+    expect(out).toContain("span text");
+    expect(out).toContain("Ctrl");
+    expect(out).toContain("2");
+    expect(out).not.toMatch(/<(span|kbd|sup)\b/i);
+    const details = html("<details><summary>More</summary>inner</details>");
+    expect(details).toContain("More");
+    expect(details).toContain("inner");
+    expect(details).not.toMatch(/<(details|summary)\b/i);
+  });
+  it.each([
+    ["<script>alert(1)</script>", "alert"],
+    ["<style>body{display:none}</style>", "display"],
+  ])("still drops the body of %s with no markup left", (src, body) => {
+    const out = html(`before ${src} after`);
+    expect(out).not.toContain(body);
+    expect(out).not.toMatch(/<(script|style)\b/i);
+    expect(out).toContain("before");
+    expect(out).toContain("after");
+  });
+});
