@@ -4,17 +4,21 @@ import { useApi } from "@/api/context";
 import type { ListingDetail } from "@/api/types";
 import { useResource } from "@/api/useResource";
 import { AddButton } from "@/components/AddButton/AddButton";
+import { Discussion } from "@/components/Discussion/Discussion";
 import { ErrorView } from "@/components/ErrorView/ErrorView";
 import { FavoriteButton } from "@/components/FavoriteButton/FavoriteButton";
 import { FineTuneSection } from "@/components/FineTuneSection/FineTuneSection";
 import { Markdown } from "@/components/Markdown/Markdown";
 import { RecordRow, RecordWindow } from "@/components/RecordWindow/RecordWindow";
+import { ReportDialog } from "@/components/ReportDialog/ReportDialog";
+import { Reviews } from "@/components/Reviews/Reviews";
 import { ShareButton } from "@/components/ShareButton/ShareButton";
 import { SpecialistMark } from "@/components/SpecialistMark/SpecialistMark";
+import { VersionHistory } from "@/components/VersionHistory/VersionHistory";
 import { specialistForCategory } from "@/lib/categories";
 import { config } from "@/lib/config";
 import { modelPath, profilePath, systemPath } from "@/lib/routes";
-import { buildSections, formatDate, httpsHref, parseVersionParam, providerLabel, type SectionModel } from "@/lib/sections";
+import { buildSections, httpsHref, parseVersionParam, providerLabel, type SectionId, type SectionModel } from "@/lib/sections";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import styles from "./SystemDetail.module.scss";
 
@@ -28,7 +32,9 @@ function ExternalLink({ href, children }: { href?: string; children: ReactNode }
   );
 }
 
-function SectionBody({ section, detail, slug }: { section: SectionModel; detail: ListingDetail; slug: string }) {
+const PER_VERSION: ReadonlySet<SectionId> = new Set(["model", "configuration", "knowledge", "actions", "evals", "trainingData", "fineTune"]);
+
+function SectionBody({ section, detail }: { section: SectionModel; detail: ListingDetail }) {
   switch (section.id) {
     case "what":
       return section.body.trim() ? <Markdown source={section.body} /> : <p>{section.summary}</p>;
@@ -119,49 +125,12 @@ function SectionBody({ section, detail, slug }: { section: SectionModel; detail:
       return section.fineTune ? <FineTuneSection fineTune={section.fineTune} /> : null;
     case "scores":
       return <p className={styles.muted}>Not scored yet.</p>;
-    case "reviews": {
-      const items = detail.reviews?.items ?? [];
-      if (items.length === 0) return <p className={styles.muted}>No reviews yet.</p>;
-      return (
-        <ul className={styles.items}>
-          {items.map((r) => (
-            <li key={r.id}>
-              <Link to={profilePath(r.author.handle)}>{r.author.displayName}</Link>
-              {r.whereUsed ? <p className={styles.itemText}>{r.whereUsed}</p> : null}
-              <Markdown source={r.howItWent} />
-            </li>
-          ))}
-        </ul>
-      );
-    }
-    case "discussion": {
-      const items = detail.comments?.items ?? [];
-      if (items.length === 0) return <p className={styles.muted}>No comments yet.</p>;
-      return (
-        <ul className={styles.items}>
-          {items.map((c) => (
-            <li key={c.id}>
-              <Link to={profilePath(c.author.handle)}>{c.author.displayName}</Link>
-              <Markdown source={c.body} />
-            </li>
-          ))}
-        </ul>
-      );
-    }
+    case "reviews":
+      return <Reviews key={detail.id} listingID={detail.id} initial={detail.reviews} viewer={detail.viewer} />;
+    case "discussion":
+      return <Discussion key={detail.id} listingID={detail.id} initial={detail.comments} />;
     case "versions":
-      return (
-        <ul className={styles.items}>
-          {section.versions.map((v) => (
-            <li key={v.number}>
-              <Link to={v.number === detail.currentVersion ? systemPath(slug) : `${systemPath(slug)}?version=${v.number}`}>
-                Version {v.number}
-              </Link>{" "}
-              <span className={styles.itemMeta}>{formatDate(v.createdAt)}</span>
-              {v.changelog ? <p className={styles.itemText}>{v.changelog}</p> : null}
-            </li>
-          ))}
-        </ul>
-      );
+      return <VersionHistory versions={section.versions} current={detail.currentVersion} viewing={detail.version.number} />;
   }
 }
 
@@ -180,9 +149,9 @@ export function SystemDetail() {
   useDocumentTitle(detail ? `${detail.title} · ButteryAI Marketplace` : "ButteryAI Marketplace");
 
   if (listing.status === "error") return <ErrorView error={listing.error} onRetry={listing.reload} />;
-  if (!detail || (other !== null && otherVersion.status === "loading"))
-    return <div className={styles.loading} aria-busy="true" />;
+  if (!detail) return <div className={styles.loading} aria-busy="true" />;
 
+  const pending = other !== null && otherVersion.status === "loading" ? other : null;
   const viewing = other !== null && otherVersion.data ? otherVersion.data : null;
   const shown = viewing ? { ...detail, version: viewing } : detail;
   const sections = buildSections(shown).filter((s) => s.visible);
@@ -219,6 +188,7 @@ export function SystemDetail() {
               <AddButton listing={detail} live={config.appHandlerLive} />
               <FavoriteButton key={detail.id} listingID={detail.id} initial={detail.viewer?.favorited ?? false} />
               <ShareButton title={detail.title} url={config.siteOrigin + systemPath(detail.slug ?? detail.id)} />
+              <ReportDialog targetType="listing" targetID={detail.id} />
             </div>
           </div>
         }
@@ -232,7 +202,13 @@ export function SystemDetail() {
               </span>
             }
           >
-            <SectionBody section={s} detail={shown} slug={slug} />
+            {pending !== null && PER_VERSION.has(s.id) ? (
+              <p className={styles.muted} aria-busy="true">
+                Loading version {pending}…
+              </p>
+            ) : (
+              <SectionBody section={s} detail={shown} />
+            )}
           </RecordRow>
         ))}
       </RecordWindow>

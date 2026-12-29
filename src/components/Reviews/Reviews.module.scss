@@ -1,0 +1,70 @@
+@use "@/styles/tokens" as *;
+
+.reviews {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.list {
+  display: grid;
+  width: 100%;
+}
+
+.item {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+  border-top: 1px solid $hairline-soft;
+
+  &:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 13px;
+  color: $text-secondary;
+}
+
+.author {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rating,
+.where {
+  margin: 0;
+  font-size: 14px;
+}
+
+.whereLabel {
+  color: $text-secondary;
+}
+
+.body {
+  font-size: 14px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 13px;
+}
+
+.prompt {
+  margin: 0;
+  color: $text-secondary;
+}
+
+.error {
+  margin: 0;
+  color: $red-ink;
+}

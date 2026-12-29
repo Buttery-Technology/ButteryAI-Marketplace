@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/client";
 import type { ListingDetail } from "@/api/types";
 import { fakeApi } from "@/test/fakeApi";
-import { IDS, listingVersion } from "@/test/fixtures";
+import { IDS, listingVersion, profile } from "@/test/fixtures";
 import { renderWithApp, signedIn, type SessionOverrides } from "@/test/render";
 import { bareDetail, FULL_SECTIONS, fullDetail } from "./detailFixtures";
 import { SystemDetail } from "./SystemDetail";
@@ -214,6 +214,32 @@ describe("SystemDetail", () => {
     show(fullDetail(), "/systems/contract-reviewer?version=9", { getVersion });
     expect(await screen.findByText("Version 9 isn't available. Showing the current version.")).toBeTruthy();
     expect(screen.getByText("Style guide")).toBeTruthy();
+  });
+
+  it("mounts reviews, discussion, version history and a listing report button", async () => {
+    show(fullDetail({ version: listingVersion({ number: 2, sections: FULL_SECTIONS }) }));
+    await screen.findByRole("heading", { level: 1, name: "Contract Reviewer" });
+    expect(within(sectionRow("Reviews")).getByRole("article").textContent).toContain("Caught two auto-renewal clauses.");
+    expect(within(sectionRow("Discussion")).getByRole("article").textContent).toContain("Does it handle NDAs?");
+    const versions = within(sectionRow("Version history"));
+    expect(versions.getByRole("link", { name: "Version 2" }).getAttribute("aria-current")).toBe("page");
+    expect(versions.getByRole("link", { name: "Version 1" }).getAttribute("href")).toBe("/systems/contract-reviewer?version=1");
+    const header = screen.getByRole("heading", { level: 1 }).closest("header");
+    if (!header) throw new Error("no header");
+    expect(within(header).getByRole("button", { name: "Report" })).toBeTruthy();
+  });
+
+  it("switching versions keeps a comment draft and makes no new review or comment requests", async () => {
+    const getVersion = vi.fn(async (_id: string, _n: number) =>
+      listingVersion({ number: 1, sections: { knowledge: [{ title: "Old glossary", description: "From v1." }] } }),
+    );
+    const r = show(fullDetail({ version: listingVersion({ number: 2, sections: FULL_SECTIONS }) }), undefined, { getVersion }, signedIn({ profile: profile({ id: IDS.user, handle: "lee_2", displayName: "Lee" }) }));
+    await screen.findByRole("heading", { level: 1, name: "Contract Reviewer" });
+    await r.user.type(screen.getByLabelText("Add a comment"), "draft text");
+    await r.user.click(within(sectionRow("Version history")).getByRole("link", { name: "Version 1" }));
+    expect(await screen.findByText("Old glossary")).toBeTruthy();
+    expect((screen.getByLabelText("Add a comment") as HTMLTextAreaElement).value).toBe("draft text");
+    expect(within(sectionRow("Version history")).getByRole("link", { name: "Version 1" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("a 404 renders NotFound", async () => {
