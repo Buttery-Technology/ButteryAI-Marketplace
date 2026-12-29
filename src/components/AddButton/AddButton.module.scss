@@ -1,0 +1,19 @@
+@use "@/styles/tokens" as *;
+
+.wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.note {
+  font-family: var(--sf-pro-text);
+  font-size: 13px;
+  font-weight: 400;
+  color: $text-secondary;
+
+  a {
+    color: $blue;
+  }
+}

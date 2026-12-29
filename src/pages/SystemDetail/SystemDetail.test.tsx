@@ -4,16 +4,21 @@ import { ApiError } from "@/api/client";
 import type { ListingDetail } from "@/api/types";
 import { fakeApi } from "@/test/fakeApi";
 import { IDS, listingVersion } from "@/test/fixtures";
-import { renderWithApp } from "@/test/render";
+import { renderWithApp, signedIn, type SessionOverrides } from "@/test/render";
 import { bareDetail, FULL_SECTIONS, fullDetail } from "./detailFixtures";
 import { SystemDetail } from "./SystemDetail";
 
-const show = (detail: ListingDetail | Error, route = "/systems/contract-reviewer", extra: Parameters<typeof fakeApi>[0] = {}) => {
+const show = (
+  detail: ListingDetail | Error,
+  route = "/systems/contract-reviewer",
+  extra: Parameters<typeof fakeApi>[0] = {},
+  session?: SessionOverrides,
+) => {
   const getListing = vi.fn(async (_slug: string) => {
     if (detail instanceof Error) throw detail;
     return detail;
   });
-  const r = renderWithApp(<SystemDetail />, { api: fakeApi({ getListing, ...extra }), route, path: "/systems/:slug" });
+  const r = renderWithApp(<SystemDetail />, { api: fakeApi({ getListing, ...extra }), route, path: "/systems/:slug", session });
   return Object.assign(r, { getListing });
 };
 
@@ -50,6 +55,28 @@ describe("SystemDetail", () => {
     await screen.findByRole("heading", { level: 1, name: "Contract Reviewer" });
     expect(screen.getByRole("link", { name: "Buttery Team" }).getAttribute("href")).toBe("/@buttery_team");
     expect(screen.getByText("Free")).toBeTruthy();
+  });
+
+  it("the header mounts Add, favorite and share; the handler isn't live yet so Add is disabled", async () => {
+    show(fullDetail());
+    await screen.findByRole("heading", { level: 1, name: "Contract Reviewer" });
+    expect((screen.getByRole("button", { name: "Add to ButteryAI" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Coming in ButteryAI 1.2.8")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sign in to favorite" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
+  });
+
+  it("a signed-in viewer sees their favorite state", async () => {
+    show(fullDetail({ viewer: { isPublisher: false, isStaff: false, favorited: true } }), undefined, {}, signedIn());
+    expect((await screen.findByRole("button", { name: "Favorited" })).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("share copies the canonical marketplace URL", async () => {
+    const r = show(fullDetail());
+    await screen.findByRole("heading", { level: 1, name: "Contract Reviewer" });
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    await r.user.click(screen.getByRole("button", { name: "Share" }));
+    expect(write).toHaveBeenCalledWith("https://marketplace.butteryai.com/systems/contract-reviewer");
   });
 
   it("scores read Not scored yet with no digits", async () => {

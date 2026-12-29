@@ -3,12 +3,16 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useApi } from "@/api/context";
 import type { ListingDetail } from "@/api/types";
 import { useResource } from "@/api/useResource";
+import { AddButton } from "@/components/AddButton/AddButton";
 import { ErrorView } from "@/components/ErrorView/ErrorView";
+import { FavoriteButton } from "@/components/FavoriteButton/FavoriteButton";
 import { FineTuneSection } from "@/components/FineTuneSection/FineTuneSection";
 import { Markdown } from "@/components/Markdown/Markdown";
 import { RecordRow, RecordWindow } from "@/components/RecordWindow/RecordWindow";
+import { ShareButton } from "@/components/ShareButton/ShareButton";
 import { SpecialistMark } from "@/components/SpecialistMark/SpecialistMark";
 import { specialistForCategory } from "@/lib/categories";
+import { config } from "@/lib/config";
 import { modelPath, profilePath, systemPath } from "@/lib/routes";
 import { buildSections, formatDate, httpsHref, parseVersionParam, providerLabel, type SectionModel } from "@/lib/sections";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
@@ -210,6 +214,11 @@ export function SystemDetail() {
                 ) : null}
                 <span className={styles.badge}>Free</span>
               </p>
+            </div>
+            <div className={styles.actions}>
+              <AddButton listing={detail} live={config.appHandlerLive} />
+              <FavoriteButton key={detail.id} listingID={detail.id} initial={detail.viewer?.favorited ?? false} />
+              <ShareButton title={detail.title} url={config.siteOrigin + systemPath(detail.slug ?? detail.id)} />
             </div>
           </div>
         }

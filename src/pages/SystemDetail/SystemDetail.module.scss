@@ -59,6 +59,14 @@
   min-width: 0;
 }
 
+.actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
 .title {
   margin: 0;
   font-family: var(--sf-pro-rounded-bold);
