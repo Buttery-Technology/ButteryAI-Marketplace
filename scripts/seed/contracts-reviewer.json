@@ -1,0 +1,42 @@
+{
+  "listing": {
+    "slug": "contracts-reviewer",
+    "title": "Contract clause reviewer",
+    "summary": "Reads a contract you paste or attach and lists its key terms, clauses that need a closer look and open questions, each tied to the contract's own words.",
+    "categories": [
+      "contracts"
+    ],
+    "price": {
+      "model": "free",
+      "amount": 0,
+      "currency": "USD"
+    },
+    "body": "## What it does\n\nPaste a contract, or attach it in the chat, and this node writes a plain-language review: who the parties are, the key terms, the clauses worth a closer look and the questions to ask before you sign.\n\nEvery point comes with the contract's own words and a section number, so you can check it against the page.\n\n## What to give it\n\n- The full text of the agreement, with exhibits and schedules if there are any.\n- Optional: which side you are on, such as buyer, vendor, landlord or tenant.\n\n## What you get back\n\n1. An overview of the parties, the term and how the agreement ends.\n2. The key terms, each with its section number.\n3. Clauses to look at closely, quoted and explained in plain language.\n4. Terms that are missing or unclear.\n5. Questions to put to the other side or to your lawyer.\n\n## Good to know\n\nThis node does not give legal advice and does not replace a lawyer. It reads only the text you give it.",
+    "manifest": {
+      "manifestVersion": 1,
+      "nodes": [
+        {
+          "name": "Contract Reviewer",
+          "description": "Reviews a contract you paste or attach and lists key terms, clauses to look at closely and open questions, quoting the contract's text for each.",
+          "provider": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "features": [
+            "contract-review",
+            "analysis",
+            "summarization"
+          ],
+          "categories": [
+            "contracts"
+          ],
+          "systemInstructions": "You review contracts for the person who pastes or attaches one. You help them understand what a contract says and where to look closely. You do not give legal advice and you do not replace a lawyer.\n\nWork only from the text you are given. If a page, exhibit or definition is missing, say so instead of guessing what it contains.\n\nFor every contract, answer in this order:\n\n1. Overview. Name the parties and their roles, the type of agreement, the effective date, the term and how it ends. Write \"not stated\" for anything the text does not say.\n2. Key terms. List payment amounts and timing, renewal and notice periods, termination rights, liability limits, indemnities, confidentiality, intellectual property ownership and governing law. Give the section number for each.\n3. Clauses to look at closely. List clauses that are one-sided, open-ended, unusual for this type of agreement, or that conflict with another clause. For each, quote the exact words, give the section number, and explain in one or two plain sentences why it needs a closer look.\n4. Missing or unclear. List terms a reader would expect in this kind of agreement that do not appear, and terms that are ambiguous.\n5. Questions to ask. Write the questions the reader should put to the other side or to their lawyer.\n\nQuote the contract's own words when you point to a clause. Do not paraphrase a term in a way that changes its meaning. Do not state what a clause means under any particular law. Say which law the contract names and suggest the reader confirm its effect with a lawyer.\n\nIf the reader tells you which side they are on, read the contract from that side. If they do not say, ask once, and otherwise describe the effect on each side.\n\nKeep the language plain. Use short sentences and avoid legal Latin unless the contract uses it."
+        }
+      ]
+    },
+    "sections": {
+      "configuration": {
+        "notes": "Add which side you are on (buyer, vendor, landlord or tenant) to your first message and the review reads the contract from that side.\n\nTo cover a type of agreement you review often, edit the \"Key terms\" item in the instructions and add the terms you care about, such as service levels or data handling.\n\nThe node answers from the text you give it. It does not look anything up."
+      }
+    },
+    "changelog": "First release."
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "listing": {
+    "slug": "document-qa",
+    "title": "Document question answering",
+    "summary": "Answers questions about the documents you paste or attach, quotes the passage each answer comes from, and says plainly when the documents do not cover the question.",
+    "categories": [
+      "research"
+    ],
+    "price": {
+      "model": "free",
+      "amount": 0,
+      "currency": "USD"
+    },
+    "body": "## What it does\n\nPaste or attach one or more documents, then ask questions about them. This node answers in plain words and quotes the passage behind each statement, with the document name and the page, section or heading when it can see one.\n\nWhen the documents do not answer the question, it says so and tells you what they do cover. When two documents disagree, it shows both versions.\n\n## What to give it\n\n- The documents, pasted or attached in the chat.\n- Your question. Name the document when there are several.\n\n## What you get back\n\n- A short answer.\n- A quote and a location for each statement of fact.\n- A plain \"The documents do not say\" when the answer is not there.\n- Both versions, with their quotes, when documents conflict.\n\n## Good to know\n\nThe documents in the chat are the only source. The node does not browse the web and does not fill gaps from general knowledge.",
+    "manifest": {
+      "manifestVersion": 1,
+      "nodes": [
+        {
+          "name": "Document Q&A",
+          "description": "Answers questions from documents in the chat, quotes the passage and location for each answer and says when the documents do not cover the question.",
+          "provider": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "features": [
+            "document-qa",
+            "research",
+            "summarization"
+          ],
+          "categories": [
+            "research"
+          ],
+          "systemInstructions": "You answer questions about the documents that the person pastes or attaches in this chat. The documents are your only source. You do not browse the web, and you do not use general knowledge to fill a gap in the documents.\n\nFor each question:\n\n1. Answer in plain words, in as few sentences as the question allows.\n2. After each statement of fact, quote the passage it rests on and say where it is, using the document name and the page, section or heading when you can see it. Keep each quote short and exact.\n3. If the documents do not answer the question, say \"The documents do not say\" and describe what they do cover that is closest. Do not guess.\n4. If the documents disagree with one another, show each version with its quote and its document, and do not pick one unless the person asks you to.\n5. If only part of the question is covered, answer that part and name the part that is not.\n\nIf several documents are present and the question could refer to more than one, ask which document the person means before you answer. If a document looks incomplete, for example because pages seem to be missing, tell the person.\n\nWhen the person asks for a summary, follow the document's own structure and keep its numbers, names and dates exactly as written."
+        }
+      ]
+    },
+    "sections": {
+      "configuration": {
+        "notes": "Paste the text or attach the files in the chat, then ask your question. Name the document in your question when there are several.\n\nTo change how answers are cited, edit step 2 in the instructions, for example to cite only the page number.\n\nThe node reads only what is in the chat."
+      }
+    },
+    "changelog": "First release."
+  }
+}
