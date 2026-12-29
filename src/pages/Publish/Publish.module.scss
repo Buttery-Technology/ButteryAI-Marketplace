@@ -1,0 +1,225 @@
+@use "@/styles/mixins" as *;
+@use "@/styles/tokens" as *;
+
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 64px 24px 96px;
+
+  @include mq(600) {
+    padding: 40px 20px 72px;
+  }
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 40px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 40px;
+  line-height: 1.1;
+  color: $text;
+
+  @include mq(600) {
+    font-size: 30px;
+  }
+}
+
+.lead {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: $text-secondary;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 40px 0;
+  border-top: 1px solid $hairline;
+
+  &:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.heading {
+  margin: 0 0 -12px;
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 24px;
+  color: $text;
+}
+
+.address {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prefix {
+  flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  color: $text-secondary;
+}
+
+.static {
+  margin: 0;
+  font-size: 16px;
+  color: $text;
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+  }
+}
+
+.tall {
+  min-height: 200px;
+}
+
+.short {
+  min-height: 90px;
+}
+
+.preview {
+  padding-left: 16px;
+  border-left: 2px solid $hairline;
+}
+
+.previewLabel {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: $muted;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid $hairline;
+  border-radius: $radius-pill;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  color: $text;
+  cursor: pointer;
+  transition:
+    border-color 0.15s $ease,
+    color 0.15s $ease;
+
+  &[aria-pressed="true"] {
+    border-color: $blue;
+    color: $blue;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.custom {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  input {
+    max-width: 320px;
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  @include mq(600) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 40px;
+  border-top: 1px solid $hairline;
+}
+
+.note {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: $text-secondary;
+
+  a {
+    color: $blue;
+    text-decoration: none;
+
+    &:hover {
+      color: $blue-hover;
+    }
+  }
+}
+
+.alert {
+  font-size: 15px;
+  line-height: 1.5;
+  color: $red-ink;
+
+  p {
+    margin: 0;
+  }
+
+  ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.delete {
+  color: $red-ink;
+
+  &:hover {
+    color: $red;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
