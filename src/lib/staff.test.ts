@@ -21,7 +21,6 @@ describe("allowedActions", () => {
   it("profile", () => {
     expect(allowedActions("profile", "suspended")).toEqual(["unsuspend"]);
     expect(allowedActions("profile", "active")).toEqual(["suspend"]);
-    expect(allowedActions("profile", undefined)).toEqual(["suspend"]);
   });
 
   it("unknown status returns []", () => {
@@ -31,10 +30,11 @@ describe("allowedActions", () => {
     expect(allowedActions("comment", "bogus")).toEqual([]);
   });
 
-  it("an unknown target status, as on a report, offers only hide and remove", () => {
+  it("an unknown target status, as on a report, offers each action and its inverse", () => {
     expect(allowedActions("listing", undefined)).toEqual(["hide", "remove"]);
-    expect(allowedActions("review", undefined)).toEqual(["hide", "remove"]);
-    expect(allowedActions("comment", undefined)).toEqual(["hide", "remove"]);
+    expect(allowedActions("review", undefined)).toEqual(["hide", "remove", "restore"]);
+    expect(allowedActions("comment", undefined)).toEqual(["hide", "remove", "restore"]);
+    expect(allowedActions("profile", undefined)).toEqual(["suspend", "unsuspend"]);
   });
 });
 

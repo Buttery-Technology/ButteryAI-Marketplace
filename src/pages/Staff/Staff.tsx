@@ -231,7 +231,13 @@ function ListingRow({ listing: l, onChanged }: { listing: ListingSummary; onChan
   );
 }
 
-function actOnTarget(api: Api, r: Report, handle: string | null, action: string, note?: string): Promise<unknown> {
+function actOnTarget(
+  api: Api,
+  r: Report,
+  handle: string | null,
+  action: string,
+  note?: string,
+): Promise<{ status?: string }> {
   switch (r.targetType) {
     case "listing":
       return api.actOnListing(r.targetID, body(action as ListingAction, note));
@@ -255,14 +261,18 @@ function ReportTarget({ report: r, handle }: { report: Report; handle: string | 
 function ReportRow({ report: r, onChanged }: { report: Report; onChanged: () => void }) {
   const api = useApi();
   const handle = reportHandle(r);
+  const [targetStatus, setTargetStatus] = useState<string | undefined>();
   const targetActions: RowAction[] =
     r.targetType === "profile" && !handle
       ? []
-      : allowedActions(r.targetType, undefined).map((a) => ({
+      : allowedActions(r.targetType, targetStatus).map((a) => ({
           key: a,
           confirm: confirmText(r.targetType, a, handle ?? undefined),
           done: doneText(r.targetType, a),
-          run: (note) => actOnTarget(api, r, handle, a, note),
+          run: async (note) => {
+            const updated = await actOnTarget(api, r, handle, a, note);
+            if (typeof updated.status === "string") setTargetStatus(updated.status);
+          },
         }));
   const reportActions: RowAction[] = (["resolve", "dismiss"] as const).map((a) => ({
     key: a,

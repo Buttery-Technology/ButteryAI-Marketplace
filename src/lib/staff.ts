@@ -16,11 +16,12 @@ const CONTENT = new Map([
   ["removed", ["restore"]],
 ]);
 
-const ANY_STATUS = ["hide", "remove"];
-
 export function allowedActions(targetType: StaffTarget, status: string | undefined): string[] {
-  if (targetType === "profile") return status === "suspended" ? ["unsuspend"] : ["suspend"];
-  if (status === undefined) return [...ANY_STATUS];
+  if (targetType === "profile") {
+    if (status === undefined) return ["suspend", "unsuspend"];
+    return status === "suspended" ? ["unsuspend"] : ["suspend"];
+  }
+  if (status === undefined) return targetType === "listing" ? ["hide", "remove"] : ["hide", "remove", "restore"];
   const table = targetType === "listing" ? LISTING : CONTENT;
   return [...(table.get(status) ?? [])];
 }

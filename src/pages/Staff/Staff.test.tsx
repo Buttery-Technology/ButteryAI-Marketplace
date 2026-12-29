@@ -5,7 +5,7 @@ import type { Api } from "@/api/marketplace";
 import type { ListingSummary, Page, Report, StaffAction } from "@/api/types";
 import { Header } from "@/components/Header/Header";
 import { fakeApi } from "@/test/fakeApi";
-import { IDS, listingSummary, page, report, T0 } from "@/test/fixtures";
+import { IDS, listingSummary, page, profile, report, review, T0 } from "@/test/fixtures";
 import { renderWithApp, signedIn, signedOut, type SessionOverrides } from "@/test/render";
 import { Staff } from "./Staff";
 
@@ -280,6 +280,74 @@ describe("Staff page", () => {
       expect(actOnProfile).toHaveBeenCalledWith("kim_1", { action: "suspend" });
       expect(await within(item).findByRole("alert")).toBeTruthy();
       expect(within(item).getByRole("alert").textContent).toBe("That conflicts with a recent change. Reload and try again.");
+    });
+
+    it("after hiding a reported review the row offers Restore, and Restore goes out", async () => {
+      const actOnReview = vi
+        .fn()
+        .mockResolvedValueOnce(review({ status: "hidden" }))
+        .mockResolvedValueOnce(review({ status: "public" }));
+      const { user } = await openReports({
+        staffReports: vi.fn(async () =>
+          page([report({ targetType: "review", targetID: IDS.review, targetSummary: "Worked well." })]),
+        ),
+        actOnReview,
+      });
+      const item = await row("Report on review Worked well.");
+      const names = () => within(item).getAllByRole("button").map((b) => b.textContent);
+      expect(names()).toEqual(["Hide", "Remove", "Restore", "Resolve", "Dismiss"]);
+      await user.click(within(item).getByRole("button", { name: "Hide" }));
+      expect(actOnReview).toHaveBeenCalledWith(IDS.review, { action: "hide" });
+      await waitFor(() => expect(names()).toEqual(["Restore", "Remove", "Resolve", "Dismiss"]));
+      await user.click(within(item).getByRole("button", { name: "Restore" }));
+      expect(actOnReview).toHaveBeenLastCalledWith(IDS.review, { action: "restore" });
+      await waitFor(() => expect(names()).toEqual(["Hide", "Remove", "Resolve", "Dismiss"]));
+    });
+
+    it("after suspending a reported profile the row offers Unsuspend, and Unsuspend goes out", async () => {
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      const actOnProfile = vi
+        .fn()
+        .mockResolvedValueOnce(profile({ handle: "kim_1", status: "suspended" }))
+        .mockResolvedValueOnce(profile({ handle: "kim_1", status: "active" }));
+      const { user } = await openReports({
+        staffReports: vi.fn(async () =>
+          page([report({ targetType: "profile", targetID: IDS.profile, targetSummary: "kim_1" })]),
+        ),
+        actOnProfile,
+      });
+      const item = await row("Report on profile kim_1");
+      const names = () => within(item).getAllByRole("button").map((b) => b.textContent);
+      expect(names()).toEqual(["Suspend", "Unsuspend", "Resolve", "Dismiss"]);
+      await user.click(within(item).getByRole("button", { name: "Suspend" }));
+      expect(actOnProfile).toHaveBeenCalledWith("kim_1", { action: "suspend" });
+      await waitFor(() => expect(names()).toEqual(["Unsuspend", "Resolve", "Dismiss"]));
+      await user.click(within(item).getByRole("button", { name: "Unsuspend" }));
+      expect(actOnProfile).toHaveBeenLastCalledWith("kim_1", { action: "unsuspend" });
+      await waitFor(() => expect(names()).toEqual(["Suspend", "Resolve", "Dismiss"]));
+    });
+
+    it("a transition the server rejects shows its error in the row", async () => {
+      const { user } = await openReports({
+        staffReports: vi.fn(async () =>
+          page([report({ targetType: "review", targetID: IDS.review, targetSummary: "Worked well." })]),
+        ),
+        actOnReview: vi.fn(async () => {
+          throw new ApiError(409, undefined, "conflict");
+        }),
+      });
+      const item = await row("Report on review Worked well.");
+      await user.click(within(item).getByRole("button", { name: "Restore" }));
+      expect((await within(item).findByRole("alert")).textContent).toBe(
+        "That conflicts with a recent change. Reload and try again.",
+      );
+      expect(within(item).getAllByRole("button").map((b) => b.textContent)).toEqual([
+        "Hide",
+        "Remove",
+        "Restore",
+        "Resolve",
+        "Dismiss",
+      ]);
     });
 
     it("a profile report without a readable handle shows the id and no profile action", async () => {
