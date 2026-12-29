@@ -1,0 +1,62 @@
+import { Link } from "react-router-dom";
+import type { BaseModel, FineTuneWeights } from "@/api/types";
+import { hfPath, modelPath } from "@/lib/routes";
+import { hfRepoUrl, isHFRepo, providerLabel, RELATION_LABELS, type FineTune } from "@/lib/sections";
+import styles from "./FineTuneSection.module.scss";
+
+function Base({ base }: { base: BaseModel }) {
+  if (base.source === "catalog")
+    return (
+      <Link to={modelPath(base.provider, base.modelId)}>
+        {providerLabel(base.provider)} {base.modelId}
+      </Link>
+    );
+  return isHFRepo(base.hfRepo) ? <Link to={hfPath(base.hfRepo)}>{base.hfRepo}</Link> : <span>{base.hfRepo}</span>;
+}
+
+function Weights({ weights }: { weights?: FineTuneWeights }) {
+  if (!weights?.shared || !isHFRepo(weights.hfRepo)) return <span className={styles.muted}>Weights are not shared</span>;
+  return (
+    <span className={styles.weights}>
+      <a href={hfRepoUrl(weights.hfRepo)} target="_blank" rel="nofollow noopener noreferrer">
+        {weights.hfRepo} on Hugging Face
+      </a>
+      {weights.sha ? (
+        <span className={styles.meta}>
+          Pinned at <code className={styles.sha}>{weights.sha}</code>
+        </span>
+      ) : null}
+      {weights.license ? <span className={styles.meta}>License: {weights.license}</span> : null}
+      {weights.gated ? <span className={styles.label}>Gated</span> : null}
+    </span>
+  );
+}
+
+export function FineTuneSection({ fineTune }: { fineTune: FineTune }) {
+  return (
+    <dl className={styles.list}>
+      {fineTune.baseModel ? (
+        <div className={styles.item}>
+          <dt>Base model</dt>
+          <dd>
+            <Base base={fineTune.baseModel} />
+          </dd>
+        </div>
+      ) : null}
+      {fineTune.relation ? (
+        <div className={styles.item}>
+          <dt>Relation</dt>
+          <dd>{RELATION_LABELS[fineTune.relation] ?? fineTune.relation}</dd>
+        </div>
+      ) : null}
+      <div className={styles.item}>
+        <dt>Weights</dt>
+        <dd>
+          <Weights weights={fineTune.weights} />
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+export default FineTuneSection;
