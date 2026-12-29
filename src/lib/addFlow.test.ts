@@ -62,6 +62,30 @@ it("removes its listeners once the fallback fires", () => {
   remove.mockRestore();
 });
 
+describe("startAddFlow onEnd", () => {
+  it("fires once when the fallback shows", () => {
+    const onEnd = vi.fn();
+    const onFallback = vi.fn();
+    startAddFlow({ listingID: "A", version: 1, open: vi.fn(), onFallback, onEnd, win: window });
+    expect(onEnd).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1500);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(onFallback).toHaveBeenCalledTimes(1);
+  });
+  it("fires once when the window blurs, even if pagehide follows", () => {
+    const onEnd = vi.fn();
+    startAddFlow({ listingID: "A", version: 1, open: vi.fn(), onFallback: vi.fn(), onEnd, win: window });
+    window.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(new Event("pagehide"));
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+  it("fires when the returned cancel is called", () => {
+    const onEnd = vi.fn();
+    startAddFlow({ listingID: "A", version: 1, open: vi.fn(), onFallback: vi.fn(), onEnd, win: window })();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("addTarget", () => {
   const id = "6F9619FF-8B86-D011-B42D-00C04FC964FF";
   it("accepts a UUID listing id and a positive version", () => {

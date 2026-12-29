@@ -5,7 +5,7 @@ import buttons from "@/styles/buttons.module.scss";
 import styles from "./AddButton.module.scss";
 
 type Props = {
-  listing: Pick<ListingSummary, "id" | "currentVersion" | "installable">;
+  listing: Pick<ListingSummary, "id" | "currentVersion" | "installable" | "status">;
   live: boolean;
   open?: (url: string) => void;
 };
@@ -16,9 +16,10 @@ export function AddButton({ listing, live, open = openExternal }: Props) {
   const [fallback, setFallback] = useState(false);
   const comingID = useId();
   const cancel = useRef<(() => void) | null>(null);
+  const inFlight = useRef(false);
   useEffect(() => () => cancel.current?.(), []);
 
-  const target = listing.installable ? addTarget(listing) : null;
+  const target = listing.installable && listing.status === "public" ? addTarget(listing) : null;
   if (!target)
     return (
       <span className={styles.wrap}>
@@ -40,9 +41,18 @@ export function AddButton({ listing, live, open = openExternal }: Props) {
     );
 
   const add = () => {
-    cancel.current?.();
+    if (inFlight.current) return;
+    inFlight.current = true;
     setFallback(false);
-    cancel.current = startAddFlow({ ...target, open, onFallback: () => setFallback(true), win: window });
+    cancel.current = startAddFlow({
+      ...target,
+      open,
+      onFallback: () => setFallback(true),
+      onEnd: () => {
+        inFlight.current = false;
+      },
+      win: window,
+    });
   };
 
   return (

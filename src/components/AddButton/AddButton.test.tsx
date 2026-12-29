@@ -53,6 +53,52 @@ describe("AddButton", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
+  it.each(["draft", "inReview", "hidden", "removed"] as const)(
+    "live, a %s listing can't be added and nothing opens",
+    async (status) => {
+      const open = vi.fn();
+      const r = renderWithApp(<AddButton listing={listingSummary({ status })} live open={open} />);
+      expect(screen.getByText("Can't be added yet")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Add to ButteryAI" })).toBeNull();
+      await r.user.click(screen.getByRole("button"));
+      expect(open).not.toHaveBeenCalled();
+    },
+  );
+
+  it("a double click opens the deep link once", async () => {
+    const open = vi.fn();
+    const r = renderWithApp(<AddButton listing={listingSummary()} live open={open} />);
+    await r.user.dblClick(screen.getByRole("button", { name: "Add to ButteryAI" }));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith(link);
+  });
+
+  it("opens again once the fallback has shown", () => {
+    vi.useFakeTimers();
+    const open = vi.fn();
+    renderWithApp(<AddButton listing={listingSummary()} live open={open} />);
+    const button = screen.getByRole("button", { name: "Add to ButteryAI" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(open).toHaveBeenCalledTimes(1);
+    act(() => vi.advanceTimersByTime(1500));
+    fireEvent.click(button);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens again after the window blurred for the first attempt", () => {
+    vi.useFakeTimers();
+    const open = vi.fn();
+    renderWithApp(<AddButton listing={listingSummary()} live open={open} />);
+    const button = screen.getByRole("button", { name: "Add to ButteryAI" });
+    fireEvent.click(button);
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    fireEvent.click(button);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
   it("a listing id that is not a UUID is never put in a link", () => {
     renderWithApp(<AddButton listing={listingSummary({ id: "x&version=9" })} live open={vi.fn()} />);
     expect(screen.getByText("Can't be added yet")).toBeTruthy();

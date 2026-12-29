@@ -25,13 +25,15 @@ export function openExternal(url: string): void {
 export type AddFlowOptions = AddTarget & {
   open(url: string): void;
   onFallback(): void;
+  onEnd?(): void;
   win: Window;
   delayMs?: number;
 };
 
-export function startAddFlow({ listingID, version, open, onFallback, win, delayMs = 1500 }: AddFlowOptions): () => void {
+export function startAddFlow({ listingID, version, open, onFallback, onEnd, win, delayMs = 1500 }: AddFlowOptions): () => void {
   const doc = win.document;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let ended = false;
   const onVisibility = () => {
     if (doc.visibilityState === "hidden") cancel();
   };
@@ -41,6 +43,10 @@ export function startAddFlow({ listingID, version, open, onFallback, win, delayM
     win.removeEventListener("blur", cancel);
     win.removeEventListener("pagehide", cancel);
     doc.removeEventListener("visibilitychange", onVisibility);
+    if (!ended) {
+      ended = true;
+      onEnd?.();
+    }
   };
   win.addEventListener("blur", cancel);
   win.addEventListener("pagehide", cancel);
