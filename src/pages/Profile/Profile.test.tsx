@@ -26,8 +26,8 @@ describe("Profile", () => {
     expect(screen.getByText("@kim_1")).toBeTruthy();
     expect(screen.getByText("I review contracts.")).toBeTruthy();
     expect(getProfile).toHaveBeenCalledWith("kim_1");
-    expect(listListings).toHaveBeenCalledWith({ publisher: "kim_1" });
-    expect(listProfileReviews).toHaveBeenCalledWith("kim_1", undefined);
+    expect(listListings).toHaveBeenCalledWith({ publisher: "kim_1", limit: 24, offset: 0 });
+    expect(listProfileReviews).toHaveBeenCalledWith("kim_1", { limit: 20, offset: 0 });
     const systems = await screen.findByRole("list", { name: "Systems" });
     expect(within(systems).getByRole("link", { name: /Contract Reviewer/ }).getAttribute("href")).toBe("/systems/contract-reviewer");
     expect(within(systems).getByRole("link", { name: /NDA Checker/ })).toBeTruthy();
@@ -35,18 +35,37 @@ describe("Profile", () => {
     expect(screen.getByText("Rated 4 of 5")).toBeTruthy();
   });
 
-  it("pages through systems", async () => {
+  it("pages through systems with Load more", async () => {
     const listListings = vi.fn(async (q?: { offset?: number }) =>
       q?.offset
-        ? page([listingSummary({ title: "Second Page" })], { offset: 12, limit: 12, total: 13, hasMore: false })
-        : page([listingSummary({ title: "First Page" })], { offset: 0, limit: 12, total: 13, hasMore: true }),
+        ? page([listingSummary({ id: IDS.listing2, title: "Second Page" })], { offset: 24, limit: 24, total: 25, hasMore: false })
+        : page([listingSummary({ title: "First Page" })], { offset: 0, limit: 24, total: 25, hasMore: true }),
     );
     const { api } = profileApi({ listListings });
     const { user } = renderProfile(api);
     await screen.findByRole("link", { name: /First Page/ });
-    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Load more systems" }));
     expect(await screen.findByRole("link", { name: /Second Page/ })).toBeTruthy();
-    expect(listListings).toHaveBeenLastCalledWith({ publisher: "kim_1", offset: 12 });
+    expect(screen.getByRole("link", { name: /First Page/ })).toBeTruthy();
+    expect(listListings).toHaveBeenLastCalledWith({ publisher: "kim_1", limit: 24, offset: 1 });
+    expect(screen.queryByRole("button", { name: "Load more systems" })).toBeNull();
+  });
+
+  it("pages through reviews with Load more", async () => {
+    const SECOND = "7B6A5948-3A2B-4C1D-9E0F-1A2B3C4D5E6F";
+    const listProfileReviews = vi.fn(async (_h: string, q?: { offset?: number }) =>
+      q?.offset
+        ? page([review({ id: SECOND, howItWent: "Second review text." })], { offset: 20, limit: 20, total: 21, hasMore: false })
+        : page([review({ howItWent: "First review text." })], { offset: 0, limit: 20, total: 21, hasMore: true }),
+    );
+    const { api } = profileApi({ listProfileReviews });
+    const { user } = renderProfile(api);
+    await screen.findByText("First review text.");
+    await user.click(screen.getByRole("button", { name: "Load more reviews" }));
+    expect(await screen.findByText("Second review text.")).toBeTruthy();
+    expect(screen.getByText("First review text.")).toBeTruthy();
+    expect(listProfileReviews).toHaveBeenLastCalledWith("kim_1", { limit: 20, offset: 1 });
+    expect(screen.queryByRole("button", { name: "Load more reviews" })).toBeNull();
   });
 
   it("says so when there is nothing yet", async () => {
@@ -108,11 +127,22 @@ describe("Profile", () => {
     const { api } = profileApi({ report });
     const { user } = renderProfile(api, signedIn());
     await screen.findByRole("heading", { level: 1, name: "Kim Lee" });
-    const reports = screen.getAllByRole("button", { name: "Report" });
-    await user.click(reports[0]!);
+    await user.click(screen.getByRole("button", { name: "Report" }));
     await user.selectOptions(screen.getByLabelText("Reason"), "spam");
     await user.click(screen.getByRole("button", { name: "Send report" }));
     await waitFor(() => expect(report).toHaveBeenCalledWith({ targetType: "profile", targetID: IDS.profile, reason: "spam" }));
+  });
+
+  it("shows a Report control on a profile, and a sign-in link when signed out", async () => {
+    const { api } = profileApi();
+    const first = renderProfile(api, signedIn());
+    await screen.findByRole("heading", { level: 1, name: "Kim Lee" });
+    expect(screen.getByRole("button", { name: "Report" })).toBeTruthy();
+    first.unmount();
+    const second = renderProfile(profileApi().api);
+    await screen.findByRole("heading", { level: 1, name: "Kim Lee" });
+    await second.user.click(screen.getByRole("button", { name: "Report" }));
+    expect(within(screen.getByRole("dialog", { name: "Report" })).getByRole("link", { name: "Sign in" })).toBeTruthy();
   });
 
   it("shows no email, only the fields the API returns", async () => {

@@ -1,11 +1,13 @@
 import { Link } from "react-router-dom";
 import { useApi } from "@/api/context";
-import type { ListingStatus, ListingSummary, Profile } from "@/api/types";
+import type { ListingStatus, ListingSummary } from "@/api/types";
+import { ListSection } from "@/components/ListSection/ListSection";
 import { ListingGrid } from "@/components/ListingTile/ListingGrid";
 import { Notice } from "@/components/Notice/Notice";
-import { PagedSection } from "@/components/PagedSection/PagedSection";
+import { PagedFooter } from "@/components/PagedFooter/PagedFooter";
 import { ReviewList } from "@/components/ReviewList/ReviewList";
 import { SignInLink } from "@/components/SignInLink/SignInLink";
+import { usePagedList } from "@/hooks/usePagedList";
 import { editSystemPath, listingPath, profilePath } from "@/lib/routes";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useSession } from "@/session/SessionContext";
@@ -43,45 +45,45 @@ function MySystem({ listing }: { listing: ListingSummary }) {
   );
 }
 
-function Account({ profile }: { profile: Profile }) {
+function Account() {
   const api = useApi();
-  const deps = [api, profile.id];
+  const systems = usePagedList((q) => api.myListings(q), undefined, { pageSize: 24 });
+  const favorites = usePagedList((q) => api.myFavorites(q), undefined, { pageSize: 24 });
+  const reviews = usePagedList((q) => api.myReviews(q));
   return (
     <>
-      <PagedSection
-        title="My systems"
-        load={(offset) => api.myListings(offset > 0 ? { offset } : undefined)}
-        deps={deps}
-        empty={
-          <>
-            You haven&apos;t published a system yet. <Link to="/publish">Publish one</Link>
-          </>
-        }
-      >
-        {(items) => (
+      <ListSection title="My systems">
+        {systems.items.length > 0 ? (
           <ul className={styles.systems} aria-label="My systems">
-            {items.map((l) => (
+            {systems.items.map((l) => (
               <MySystem key={l.id} listing={l} />
             ))}
           </ul>
-        )}
-      </PagedSection>
-      <PagedSection
-        title="Favorites"
-        load={(offset) => api.myFavorites(offset > 0 ? { offset } : undefined)}
-        deps={deps}
-        empty="No favorites yet."
-      >
-        {(items) => <ListingGrid listings={items} label="Favorites" />}
-      </PagedSection>
-      <PagedSection
-        title="My reviews"
-        load={(offset) => api.myReviews(offset > 0 ? { offset } : undefined)}
-        deps={deps}
-        empty="You haven't written a review yet."
-      >
-        {(items) => <ReviewList reviews={items} label="My reviews" />}
-      </PagedSection>
+        ) : null}
+        <PagedFooter
+          list={systems}
+          empty={
+            <>
+              You haven&apos;t published a system yet. <Link to="/publish">Publish one</Link>
+            </>
+          }
+          loadingText="Loading."
+          moreLabel="Load more systems"
+        />
+      </ListSection>
+      <ListSection title="Favorites">
+        {favorites.items.length > 0 ? <ListingGrid listings={favorites.items} label="Favorites" /> : null}
+        <PagedFooter list={favorites} empty="No favorites yet." loadingText="Loading." moreLabel="Load more favorites" />
+      </ListSection>
+      <ListSection title="My reviews">
+        {reviews.items.length > 0 ? <ReviewList reviews={reviews.items} label="My reviews" /> : null}
+        <PagedFooter
+          list={reviews}
+          empty="You haven't written a review yet."
+          loadingText="Loading."
+          moreLabel="Load more reviews"
+        />
+      </ListSection>
     </>
   );
 }
@@ -113,7 +115,7 @@ export function Me() {
         )}
         <ProfileForm profile={profile} />
       </section>
-      {profile ? <Account profile={profile} /> : null}
+      {profile ? <Account key={profile.id} /> : null}
     </div>
   );
 }

@@ -90,16 +90,6 @@ export function httpsHref(url: string | undefined): string | null {
   }
 }
 
-const HF_PART = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/;
-
-export function isHFRepo(repo: string | undefined): repo is string {
-  if (!repo || repo.includes("..")) return false;
-  const parts = repo.split("/");
-  return parts.length === 2 && parts.every((p) => HF_PART.test(p));
-}
-
-export const hfRepoUrl = (repo: string) => `https://huggingface.co/${repo.split("/").map(encodeURIComponent).join("/")}`;
-
 export const RELATION_LABELS: Record<FineTuneRelation, string> = {
   finetune: "Fine-tune",
   adapter: "Adapter",

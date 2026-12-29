@@ -1,41 +1,22 @@
 import { useParams } from "react-router-dom";
 import { useApi } from "@/api/context";
 import { ApiError } from "@/api/client";
-import type { ListingSummary, ModelEntry } from "@/api/types";
+import type { ModelEntry } from "@/api/types";
 import { useResource } from "@/api/useResource";
+import { AddButton } from "@/components/AddButton/AddButton";
 import { ErrorView } from "@/components/ErrorView/ErrorView";
-import { ListingActions } from "@/components/ListingActions/ListingActions";
-import { ActivityRows } from "@/components/ListingActivity/ListingActivity";
+import { FavoriteButton } from "@/components/FavoriteButton/FavoriteButton";
+import { ListingConversation } from "@/components/ListingConversation/ListingConversation";
 import { RecordRow, RecordWindow } from "@/components/RecordWindow/RecordWindow";
+import { ReportDialog } from "@/components/ReportDialog/ReportDialog";
+import { ShareButton } from "@/components/ShareButton/ShareButton";
 import { SpecialistMark } from "@/components/SpecialistMark/SpecialistMark";
 import { categoryLabel, specialistForCategory } from "@/lib/categories";
 import { config } from "@/lib/config";
 import { formatTokens } from "@/lib/facts";
+import { listingPath } from "@/lib/routes";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import buttons from "@/styles/buttons.module.scss";
 import styles from "./ModelDetail.module.scss";
-
-const APP_RELEASE_NOTE = "Coming in ButteryAI 1.2.8";
-
-function AddControl({ listing }: { listing: ListingSummary }) {
-  if (!config.appHandlerLive)
-    return (
-      <span className={styles.add}>
-        <button type="button" className={`${buttons.primary} ${buttons.small}`} disabled>
-          Add to ButteryAI
-        </button>
-        <span className={styles.note}>{APP_RELEASE_NOTE}</span>
-      </span>
-    );
-  return (
-    <a
-      className={`${buttons.primary} ${buttons.small}`}
-      href={`butteryai://marketplace/add?listing=${listing.id}&version=${listing.currentVersion}`}
-    >
-      Add to ButteryAI
-    </a>
-  );
-}
 
 const list = (items: string[]) => items.map(categoryLabel).join(", ");
 
@@ -64,8 +45,12 @@ function ModelBody({ entry }: { entry: ModelEntry }) {
               </p>
             </div>
             <div className={styles.actions}>
-              {entry.addable ? <AddControl listing={entry.listing} /> : null}
-              <ListingActions listing={entry.listing} viewer={detail.data?.viewer} />
+              {entry.addable ? <AddButton listing={entry.listing} live={config.appHandlerLive} /> : null}
+              {detail.data ? (
+                <FavoriteButton key={detail.data.id} listingID={detail.data.id} initial={detail.data.viewer?.favorited ?? false} />
+              ) : null}
+              <ShareButton title={entry.listing.title} url={config.siteOrigin + listingPath(entry.listing)} />
+              <ReportDialog targetType="listing" targetID={entry.listing.id} />
             </div>
           </div>
         }
@@ -80,7 +65,7 @@ function ModelBody({ entry }: { entry: ModelEntry }) {
         {entry.categories.length > 0 ? <RecordRow label="Categories">{list(entry.categories)}</RecordRow> : null}
         <RecordRow label="Price">Free</RecordRow>
         <RecordRow label="Scores">Not scored yet.</RecordRow>
-        <ActivityRows detail={detail} />
+        <ListingConversation detail={detail} />
       </RecordWindow>
     </main>
   );

@@ -1,11 +1,12 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/client";
 import type { Api } from "@/api/marketplace";
-import type { HFInfo } from "@/api/types";
+import type { HFInfo, ReviewRequest } from "@/api/types";
+import { config } from "@/lib/config";
 import { fakeApi } from "@/test/fakeApi";
-import { IDS, T0, hfInfo, listingDetail, listingSummary } from "@/test/fixtures";
-import { renderWithApp, signedOut } from "@/test/render";
+import { IDS, T0, hfInfo, listingDetail, listingSummary, profile, review } from "@/test/fixtures";
+import { renderWithApp, signedIn, signedOut } from "@/test/render";
 import { HFModelDetail } from "./HFModelDetail";
 
 const listing = listingSummary({
@@ -30,12 +31,17 @@ function hfApi(over: Partial<Api> = {}, i: HFInfo = info) {
   return { api: fakeApi({ getHF, getListing, ...over }), getHF, getListing };
 }
 
-const renderHF = (api: Api, route = "/models/hf/meta-llama/Llama-3.1-8B") =>
-  renderWithApp(<HFModelDetail />, { api, route, path: "/models/hf/:owner/:repo", session: signedOut });
+const renderHF = (api: Api, route = "/models/hf/meta-llama/Llama-3.1-8B", session = signedOut) =>
+  renderWithApp(<HFModelDetail />, { api, route, path: "/models/hf/:owner/:repo", session });
+
+const header = () => screen.getByRole("heading", { level: 1 }).closest("header") as HTMLElement;
 
 const fact = (label: string) => screen.getByText(label, { selector: "dt" }).nextElementSibling as HTMLElement;
 
-afterEach(() => Reflect.deleteProperty(navigator, "share"));
+afterEach(() => {
+  config.appHandlerLive = false;
+  Reflect.deleteProperty(navigator, "share");
+});
 
 describe("HFModelDetail", () => {
   it("shows every fact the repository reports", async () => {
@@ -164,6 +170,64 @@ describe("HFModelDetail", () => {
       title: "meta-llama/Llama-3.1-8B",
       url: "https://marketplace.butteryai.com/models/hf/meta-llama/Llama-3.1-8B",
     });
+  });
+
+  it("adds through the Add button, which waits for the app handler", async () => {
+    renderHF(hfApi().api);
+    await screen.findByRole("heading", { level: 1 });
+    const add = within(header()).getByRole("button", { name: "Add to ButteryAI" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(screen.getByText("Coming in ButteryAI 1.2.8")).toBeTruthy();
+  });
+
+  it("enables the Add button once the handler is live", async () => {
+    config.appHandlerLive = true;
+    renderHF(hfApi().api);
+    await screen.findByRole("heading", { level: 1 });
+    expect((within(header()).getByRole("button", { name: "Add to ButteryAI" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole("link", { name: "Add to ButteryAI" })).toBeNull();
+  });
+
+  it("says a repository that can't be installed can't be added yet", async () => {
+    const closed = { ...listing, installable: false };
+    renderHF(hfApi({ getHF: vi.fn(async () => ({ info, listing: closed })) }).api);
+    await screen.findByRole("heading", { level: 1 });
+    expect(within(header()).getByText("Can't be added yet")).toBeTruthy();
+    expect(within(header()).queryByRole("button", { name: "Add to ButteryAI" })).toBeNull();
+  });
+
+  it("offers favorite, share and report in the header once the listing loads", async () => {
+    renderHF(hfApi().api, undefined, signedIn());
+    const favorite = await screen.findByRole("button", { name: "Favorite" });
+    expect(favorite.getAttribute("aria-pressed")).toBe("false");
+    expect(within(header()).getByRole("button", { name: "Share" })).toBeTruthy();
+    expect(within(header()).getByRole("button", { name: "Report" })).toBeTruthy();
+  });
+
+  it("asks a signed-out visitor to sign in to favorite and to report", async () => {
+    const r = renderHF(hfApi().api);
+    expect((await screen.findByRole("link", { name: "Sign in to favorite" })).getAttribute("href")).toContain("/login?next=");
+    await r.user.click(within(header()).getByRole("button", { name: "Report" }));
+    expect(within(screen.getByRole("dialog", { name: "Report" })).getByRole("link", { name: "Sign in" })).toBeTruthy();
+  });
+
+  it("reports the Hugging Face listing", async () => {
+    const report = vi.fn(async () => ({ id: IDS.report }));
+    const r = renderHF(hfApi({ report }).api, undefined, signedIn());
+    await screen.findByRole("button", { name: "Favorite" });
+    await r.user.click(within(header()).getByRole("button", { name: "Report" }));
+    const dialog = screen.getByRole("dialog", { name: "Report" });
+    await r.user.selectOptions(within(dialog).getByLabelText("Reason"), "spam");
+    await r.user.click(within(dialog).getByRole("button", { name: "Send report" }));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ targetType: "listing", targetID: IDS.listing2, reason: "spam" }));
+  });
+
+  it("offers a writable review composer to a signed-in reviewer with a profile", async () => {
+    const postReview = vi.fn(async (_id: string, body: ReviewRequest) => review({ id: IDS.review, ...body }));
+    const r = renderHF(hfApi({ postReview }).api, undefined, signedIn({ profile: profile() }));
+    await r.user.type(await screen.findByLabelText("How did it go"), "Runs fine locally.");
+    await r.user.click(screen.getByRole("button", { name: "Post review" }));
+    await waitFor(() => expect(postReview).toHaveBeenCalledWith(IDS.listing2, { whereUsed: "", howItWent: "Runs fine locally." }));
   });
 
   it("sets the page title", async () => {

@@ -2,10 +2,10 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/client";
 import type { Api } from "@/api/marketplace";
-import type { ModelEntry } from "@/api/types";
+import type { ModelEntry, ReviewRequest } from "@/api/types";
 import { config } from "@/lib/config";
 import { fakeApi } from "@/test/fakeApi";
-import { IDS, listingDetail, modelEntry, page } from "@/test/fixtures";
+import { IDS, listingDetail, modelEntry, page, profile, review } from "@/test/fixtures";
 import { renderWithApp, signedIn, signedOut } from "@/test/render";
 import { ModelDetail } from "./ModelDetail";
 
@@ -21,10 +21,13 @@ function modelApi(over: Partial<Api> = {}, entries: ModelEntry[] = [entry]) {
 const renderModel = (api: Api, route = "/models/openai/gpt-5", session = signedOut) =>
   renderWithApp(<ModelDetail />, { api, route, path: "/models/:provider/*", session });
 
+const header = () => screen.getByRole("heading", { level: 1, name: "GPT-5" }).closest("header") as HTMLElement;
+
 const fact = (label: string) => (screen.getByText(label, { selector: "dt" }).nextElementSibling as HTMLElement).textContent;
 
 afterEach(() => {
   config.appHandlerLive = false;
+  Reflect.deleteProperty(navigator, "share");
 });
 
 describe("ModelDetail", () => {
@@ -110,11 +113,13 @@ describe("ModelDetail", () => {
     expect(screen.queryByText("Coming in ButteryAI 1.2.8")).toBeNull();
   });
 
-  it("links the Add control to the app once the handler is live", async () => {
+  it("enables the Add button, not a bare link, once the handler is live", async () => {
     config.appHandlerLive = true;
     renderModel(modelApi().api);
-    const link = await screen.findByRole("link", { name: "Add to ButteryAI" });
-    expect(link.getAttribute("href")).toBe(`butteryai://marketplace/add?listing=${IDS.listing2}&version=1`);
+    const add = (await screen.findByRole("button", { name: "Add to ButteryAI" })) as HTMLButtonElement;
+    expect(add.disabled).toBe(false);
+    expect(screen.queryByRole("link", { name: "Add to ButteryAI" })).toBeNull();
+    expect(screen.queryByText("Coming in ButteryAI 1.2.8")).toBeNull();
   });
 
   it("shows reviews and discussion for the model listing", async () => {
@@ -135,13 +140,72 @@ describe("ModelDetail", () => {
     expect(await screen.findByText("Caught two auto-renewal clauses.")).toBeTruthy();
   });
 
-  it("offers favorite, share and report in the header", async () => {
+  it("offers favorite, share and report in the header once the listing loads", async () => {
     renderModel(modelApi().api, "/models/openai/gpt-5", signedIn());
     const favorite = await screen.findByRole("button", { name: "Favorite" });
     expect(favorite.getAttribute("aria-pressed")).toBe("false");
     const head = favorite.closest("header") as HTMLElement;
     expect(within(head).getByRole("button", { name: "Share" })).toBeTruthy();
     expect(within(head).getByRole("button", { name: "Report" })).toBeTruthy();
+  });
+
+  it("does not offer Favorite until the listing has loaded", async () => {
+    const getListing = vi.fn(() => new Promise<never>(() => {}));
+    renderModel(modelApi({ getListing }).api, "/models/openai/gpt-5", signedIn());
+    await screen.findByRole("heading", { level: 1, name: "GPT-5" });
+    expect(screen.queryByRole("button", { name: "Favorite" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sign in to favorite" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
+  });
+
+  it("starts from the viewer's favorite state", async () => {
+    const favorited = listingDetail({ ...entry.listing, viewer: { isPublisher: false, isStaff: false, favorited: true } });
+    renderModel(modelApi({ getListing: vi.fn(async () => favorited) }).api, "/models/openai/gpt-5", signedIn());
+    expect((await screen.findByRole("button", { name: "Favorited" })).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("asks a signed-out visitor to sign in to favorite and report", async () => {
+    const r = renderModel(modelApi().api);
+    const signIn = await screen.findByRole("link", { name: "Sign in to favorite" });
+    expect(signIn.getAttribute("href")).toContain("/login?next=");
+    await r.user.click(within(header()).getByRole("button", { name: "Report" }));
+    expect(within(screen.getByRole("dialog", { name: "Report" })).getByRole("link", { name: "Sign in" }).getAttribute("href")).toContain(
+      "/login?next=",
+    );
+  });
+
+  it("reports the listing behind the model", async () => {
+    const report = vi.fn(async () => ({ id: IDS.report }));
+    const r = renderModel(modelApi({ report }).api, "/models/openai/gpt-5", signedIn());
+    await screen.findByRole("button", { name: "Favorite" });
+    await r.user.click(within(header()).getByRole("button", { name: "Report" }));
+    const dialog = screen.getByRole("dialog", { name: "Report" });
+    await r.user.selectOptions(within(dialog).getByLabelText("Reason"), "spam");
+    await r.user.click(within(dialog).getByRole("button", { name: "Send report" }));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ targetType: "listing", targetID: IDS.listing2, reason: "spam" }));
+  });
+
+  it("shares a model page at its model path", async () => {
+    const share = vi.fn(async () => {});
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    const r = renderModel(modelApi().api);
+    await r.user.click(await screen.findByRole("button", { name: "Share" }));
+    expect(share).toHaveBeenCalledWith({ title: "GPT-5", url: "https://marketplace.butteryai.com/models/openai/gpt-5" });
+  });
+
+  it("offers a writable review composer to a signed-in reviewer with a profile", async () => {
+    const postReview = vi.fn(async (_id: string, body: ReviewRequest) => review({ id: IDS.review, ...body }));
+    const r = renderModel(modelApi({ postReview }).api, "/models/openai/gpt-5", signedIn({ profile: profile() }));
+    await r.user.type(await screen.findByLabelText("How did it go"), "Solid for contracts.");
+    await r.user.click(screen.getByRole("button", { name: "Post review" }));
+    await waitFor(() => expect(postReview).toHaveBeenCalledWith(IDS.listing2, { whereUsed: "", howItWent: "Solid for contracts." }));
+  });
+
+  it("asks a signed-out visitor to sign in to review and to join the discussion", async () => {
+    renderModel(modelApi().api);
+    await screen.findByText("Caught two auto-renewal clauses.");
+    expect(screen.queryByLabelText("How did it go")).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Sign in" }).length).toBeGreaterThan(0);
   });
 
   it("sets the page title", async () => {

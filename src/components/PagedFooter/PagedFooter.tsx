@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { errorMessage } from "@/api/errors";
 import type { PagedList } from "@/hooks/usePagedList";
 import buttons from "@/styles/buttons.module.scss";
 import styles from "./PagedFooter.module.scss";
 
-type Props<T> = { list: PagedList<T>; empty: string; loadingText: string; moreLabel: string };
+type Props<T> = { list: PagedList<T>; empty: ReactNode; loadingText: string; moreLabel: string };
 
 export function PagedFooter<T>({ list, empty, loadingText, moreLabel }: Props<T>) {
   const { items, loading, failure, hasMore } = list;

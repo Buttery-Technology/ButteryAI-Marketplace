@@ -34,6 +34,19 @@ describe("ReportDialog", () => {
     expect(await screen.findByText("Thanks. We'll take a look.")).toBeTruthy();
   });
 
+  it("disables sending while the request is in flight, then says thanks", async () => {
+    let finish!: (v: { id: string }) => void;
+    const report = vi.fn(() => new Promise<{ id: string }>((res) => (finish = res)));
+    const r = renderWithApp(<ReportDialog targetType="listing" targetID={IDS.listing} />, { api: fakeApi({ report }), session: signedIn() });
+    const dialog = await open(r);
+    await r.user.selectOptions(within(dialog).getByLabelText("Reason"), "other");
+    await r.user.click(within(dialog).getByRole("button", { name: "Send report" }));
+    expect((within(dialog).getByRole("button", { name: "Send report" }) as HTMLButtonElement).disabled).toBe(true);
+    finish({ id: IDS.report });
+    expect(await screen.findByText("Thanks. We'll take a look.")).toBeTruthy();
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
   it("omits an empty note", async () => {
     const report = vi.fn(async (_b: ReportRequest) => ({ id: IDS.report }));
     const r = renderWithApp(<ReportDialog targetType="listing" targetID={IDS.listing} />, {

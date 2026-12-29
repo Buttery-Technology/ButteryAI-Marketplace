@@ -29,6 +29,11 @@ describe("Reviews", () => {
     expect(item.querySelector("script")).toBeNull();
   });
 
+  it("omits the rating line when the reviewer gave none", () => {
+    show({ initial: page([review({ rating: undefined })]) });
+    expect(screen.queryByText(/^Rated/)).toBeNull();
+  });
+
   it("posts { rating: 4, whereUsed, howItWent }", async () => {
     const postReview = vi.fn(async (_id: string, body: ReviewRequest) => posted(body));
     const r = show({ api: { postReview } });

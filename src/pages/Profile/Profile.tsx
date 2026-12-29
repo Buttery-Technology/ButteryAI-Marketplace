@@ -3,10 +3,12 @@ import type { Profile as ProfileData } from "@/api/types";
 import { useResource } from "@/api/useResource";
 import { Avatar } from "@/components/Avatar/Avatar";
 import { ErrorView } from "@/components/ErrorView/ErrorView";
+import { ListSection } from "@/components/ListSection/ListSection";
 import { ListingGrid } from "@/components/ListingTile/ListingGrid";
-import { PagedSection } from "@/components/PagedSection/PagedSection";
-import { ReportButton } from "@/components/ReportButton/ReportButton";
+import { PagedFooter } from "@/components/PagedFooter/PagedFooter";
+import { ReportDialog } from "@/components/ReportDialog/ReportDialog";
 import { ReviewList } from "@/components/ReviewList/ReviewList";
+import { usePagedList } from "@/hooks/usePagedList";
 import { formatDay } from "@/lib/facts";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import styles from "./Profile.module.scss";
@@ -15,24 +17,18 @@ export type ProfileProps = { handle: string };
 
 function Lists({ handle }: { handle: string }) {
   const api = useApi();
+  const systems = usePagedList((q) => api.listListings({ publisher: handle, ...q }), undefined, { pageSize: 24 });
+  const reviews = usePagedList((q) => api.listProfileReviews(handle, q));
   return (
     <>
-      <PagedSection
-        title="Systems"
-        load={(offset) => api.listListings({ publisher: handle, ...(offset > 0 ? { offset } : {}) })}
-        deps={[api, handle]}
-        empty="No systems yet."
-      >
-        {(items) => <ListingGrid listings={items} label="Systems" />}
-      </PagedSection>
-      <PagedSection
-        title="Reviews"
-        load={(offset) => api.listProfileReviews(handle, offset > 0 ? { offset } : undefined)}
-        deps={[api, handle]}
-        empty="No reviews yet."
-      >
-        {(items) => <ReviewList reviews={items} label="Reviews" />}
-      </PagedSection>
+      <ListSection title="Systems">
+        {systems.items.length > 0 ? <ListingGrid listings={systems.items} label="Systems" /> : null}
+        <PagedFooter list={systems} empty="No systems yet." loadingText="Loading." moreLabel="Load more systems" />
+      </ListSection>
+      <ListSection title="Reviews">
+        {reviews.items.length > 0 ? <ReviewList reviews={reviews.items} label="Reviews" /> : null}
+        <PagedFooter list={reviews} empty="No reviews yet." loadingText="Loading." moreLabel="Load more reviews" />
+      </ListSection>
     </>
   );
 }
@@ -52,7 +48,7 @@ function ProfileBody({ profile }: { profile: ProfileData }) {
             {joined ? <span>Joined {joined}</span> : null}
           </p>
         </div>
-        <ReportButton targetType="profile" targetID={profile.id} className={styles.report} />
+        <ReportDialog targetType="profile" targetID={profile.id} />
       </header>
       {profile.bio && !suspended ? <p className={styles.bio}>{profile.bio}</p> : null}
       {suspended ? (

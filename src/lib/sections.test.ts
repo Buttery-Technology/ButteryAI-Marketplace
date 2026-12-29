@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ListingDetail } from "@/api/types";
 import { bareDetail, fullDetail } from "@/pages/SystemDetail/detailFixtures";
 import { listingDetail, listingVersion } from "@/test/fixtures";
-import { buildSections, httpsHref, isHFRepo, parseVersionParam, type SectionId } from "./sections";
+import { buildSections, httpsHref, parseVersionParam, type SectionId } from "./sections";
 
 const ids = (d: ListingDetail) => buildSections(d).map((s) => s.id);
 const visibleIds = (d: ListingDetail) =>
@@ -89,15 +89,6 @@ describe("httpsHref", () => {
     expect(httpsHref("https://example.com/a b")).toBe("https://example.com/a%20b");
     for (const bad of ["javascript:alert(1)", "http://example.com", "data:text/html,x", "//example.com", "mailto:a@b.c", "", undefined]) {
       expect(httpsHref(bad)).toBeNull();
-    }
-  });
-});
-
-describe("isHFRepo", () => {
-  it("accepts owner/repo and rejects everything else", () => {
-    expect(isHFRepo("meta-llama/Llama-3.1-8B")).toBe(true);
-    for (const bad of ["meta-llama", "a/b/c", "../x", "a/..", "a/.b..c", "-a/b", "a b/c", "a/b?x=1", "", undefined]) {
-      expect(isHFRepo(bad)).toBe(false);
     }
   });
 });

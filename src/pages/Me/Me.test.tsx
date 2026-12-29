@@ -206,7 +206,7 @@ describe("Me", () => {
       const { api } = meApi({ myListings });
       renderMe(api);
       expect(await screen.findByText("System 0")).toBeTruthy();
-      expect(myListings).toHaveBeenCalledWith(undefined);
+      expect(myListings).toHaveBeenCalledWith({ limit: 24, offset: 0 });
       const row = (n: number) => screen.getByText(`System ${n}`).closest("li") as HTMLElement;
       expect(within(row(0)).getByText("In review. First listings are usually reviewed within a day.")).toBeTruthy();
       expect(within(row(1)).getByText("Hidden by staff.")).toBeTruthy();
@@ -236,6 +236,31 @@ describe("Me", () => {
       expect(screen.getByRole("link", { name: "Publish one" }).getAttribute("href")).toBe("/publish");
       expect(await screen.findByText("No favorites yet.")).toBeTruthy();
       expect(await screen.findByText("You haven't written a review yet.")).toBeTruthy();
+    });
+
+    it("pages my systems and my reviews with Load more", async () => {
+      const SECOND = "7B6A5948-3A2B-4C1D-9E0F-1A2B3C4D5E6F";
+      const myListings = vi.fn(async (q?: { offset?: number }) =>
+        q?.offset
+          ? page([withStatus("public", 2)], { offset: 24, limit: 24, total: 25, hasMore: false })
+          : page([withStatus("public", 1)], { offset: 0, limit: 24, total: 25, hasMore: true }),
+      );
+      const myReviews = vi.fn(async (q?: { offset?: number }) =>
+        q?.offset
+          ? page([review({ id: SECOND, howItWent: "Second review text." })], { offset: 20, limit: 20, total: 21, hasMore: false })
+          : page([review({ howItWent: "First review text." })], { offset: 0, limit: 20, total: 21, hasMore: true }),
+      );
+      const { api } = meApi({ myListings, myReviews });
+      const { user } = renderMe(api);
+      await screen.findByText("System 1");
+      await user.click(screen.getByRole("button", { name: "Load more systems" }));
+      expect(await screen.findByText("System 2")).toBeTruthy();
+      expect(screen.getByText("System 1")).toBeTruthy();
+      expect(myListings).toHaveBeenLastCalledWith({ limit: 24, offset: 1 });
+      await screen.findByText("First review text.");
+      await user.click(screen.getByRole("button", { name: "Load more reviews" }));
+      expect(await screen.findByText("Second review text.")).toBeTruthy();
+      expect(myReviews).toHaveBeenLastCalledWith({ limit: 20, offset: 1 });
     });
 
     it("keeps the other lists when one fails and retries only that one", async () => {

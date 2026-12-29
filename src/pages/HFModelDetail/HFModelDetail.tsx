@@ -3,16 +3,20 @@ import { ApiError } from "@/api/client";
 import { useApi } from "@/api/context";
 import type { HFLookup } from "@/api/types";
 import { useResource } from "@/api/useResource";
+import { AddButton } from "@/components/AddButton/AddButton";
 import { ErrorView } from "@/components/ErrorView/ErrorView";
-import { ListingActions } from "@/components/ListingActions/ListingActions";
-import { ActivityRows } from "@/components/ListingActivity/ListingActivity";
+import { FavoriteButton } from "@/components/FavoriteButton/FavoriteButton";
+import { ListingConversation } from "@/components/ListingConversation/ListingConversation";
 import { Notice } from "@/components/Notice/Notice";
 import { RecordRow, RecordWindow } from "@/components/RecordWindow/RecordWindow";
+import { ReportDialog } from "@/components/ReportDialog/ReportDialog";
+import { ShareButton } from "@/components/ShareButton/ShareButton";
 import { SpecialistMark } from "@/components/SpecialistMark/SpecialistMark";
 import { categoryLabel, specialistForCategory } from "@/lib/categories";
+import { config } from "@/lib/config";
 import { formatCount, formatDay } from "@/lib/facts";
 import { hfUrl, isHFRepoID } from "@/lib/hf";
-import { hfPath } from "@/lib/routes";
+import { hfPath, listingPath } from "@/lib/routes";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import buttons from "@/styles/buttons.module.scss";
 import styles from "./HFModelDetail.module.scss";
@@ -58,7 +62,12 @@ function HFBody({ lookup }: { lookup: HFLookup }) {
                   Open on Hugging Face
                 </a>
               ) : null}
-              <ListingActions listing={listing} viewer={detail.data?.viewer} />
+              <AddButton listing={listing} live={config.appHandlerLive} />
+              {detail.data ? (
+                <FavoriteButton key={detail.data.id} listingID={detail.data.id} initial={detail.data.viewer?.favorited ?? false} />
+              ) : null}
+              <ShareButton title={listing.title} url={config.siteOrigin + listingPath(listing)} />
+              <ReportDialog targetType="listing" targetID={listing.id} />
             </div>
           </div>
         }
@@ -85,7 +94,7 @@ function HFBody({ lookup }: { lookup: HFLookup }) {
         <RecordRow label="Price">Free</RecordRow>
         <RecordRow label="Scores">Not scored yet.</RecordRow>
         <RecordRow label="Deploy">Deploy from Hugging Face is coming</RecordRow>
-        <ActivityRows detail={detail} />
+        <ListingConversation detail={detail} />
       </RecordWindow>
     </main>
   );
