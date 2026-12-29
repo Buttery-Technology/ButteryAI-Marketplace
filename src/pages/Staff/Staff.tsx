@@ -111,7 +111,7 @@ function ReviewQueue() {
   const res = useResource(async () => api.staffListings({ status: "inReview" }), [api]);
   return (
     <PagedList res={res} empty="Nothing is waiting for review." keyOf={(l) => l.id}>
-      {(l) => <ListingRow listing={l} onChanged={res.reload} />}
+      {(l, locked) => <ListingRow listing={l} onChanged={res.reload} locked={locked} />}
     </PagedList>
   );
 }
@@ -131,7 +131,7 @@ function HeldQueue() {
           Hidden
         </h2>
         <PagedList res={hidden} empty="No hidden listings." keyOf={(l) => l.id}>
-          {(l) => <ListingRow listing={l} onChanged={changed} />}
+          {(l, locked) => <ListingRow listing={l} onChanged={changed} locked={locked} />}
         </PagedList>
       </section>
       <section className={styles.group} aria-labelledby="staff-removed">
@@ -139,7 +139,7 @@ function HeldQueue() {
           Removed
         </h2>
         <PagedList res={removed} empty="No removed listings." keyOf={(l) => l.id}>
-          {(l) => <ListingRow listing={l} onChanged={changed} />}
+          {(l, locked) => <ListingRow listing={l} onChanged={changed} locked={locked} />}
         </PagedList>
       </section>
     </>
@@ -151,7 +151,7 @@ function Reports() {
   const res = useResource(async () => api.staffReports({ status: "open" }), [api]);
   return (
     <PagedList res={res} empty="No open reports." keyOf={(r) => r.id}>
-      {(r) => <ReportRow report={r} onChanged={res.reload} />}
+      {(r, locked) => <ReportRow report={r} onChanged={res.reload} locked={locked} />}
     </PagedList>
   );
 }
@@ -170,7 +170,7 @@ type PagedListProps<T> = {
   res: Resource<Page<T>>;
   empty: string;
   keyOf: (item: T) => string;
-  children: (item: T) => ReactNode;
+  children: (item: T, locked: boolean) => ReactNode;
 };
 
 function PagedList<T>({ res, empty, keyOf, children }: PagedListProps<T>) {
@@ -192,7 +192,7 @@ function PagedList<T>({ res, empty, keyOf, children }: PagedListProps<T>) {
         <ul className={styles.list}>
           {p.items.map((item) => (
             <li key={keyOf(item)} className={styles.item}>
-              {children(item)}
+              {children(item, res.status === "loading")}
             </li>
           ))}
         </ul>
@@ -202,7 +202,9 @@ function PagedList<T>({ res, empty, keyOf, children }: PagedListProps<T>) {
   );
 }
 
-function ListingRow({ listing: l, onChanged }: { listing: ListingSummary; onChanged: () => void }) {
+type RowProps = { onChanged: () => void; locked: boolean };
+
+function ListingRow({ listing: l, onChanged, locked }: RowProps & { listing: ListingSummary }) {
   const api = useApi();
   const headingId = useId();
   const actions: RowAction[] = allowedActions("listing", l.status).map((a) => ({
@@ -226,7 +228,7 @@ function ListingRow({ listing: l, onChanged }: { listing: ListingSummary; onChan
         <span>{`Submitted ${formatWhen(l.createdAt)}`}</span>
       </p>
       <p className={styles.text}>{l.summary}</p>
-      {actions.length ? <ActionBar actions={actions} onChanged={onChanged} /> : null}
+      {actions.length ? <ActionBar actions={actions} onChanged={onChanged} locked={locked} /> : null}
     </article>
   );
 }
@@ -258,7 +260,7 @@ function ReportTarget({ report: r, handle }: { report: Report; handle: string | 
   return <code className={styles.id}>{r.targetID}</code>;
 }
 
-function ReportRow({ report: r, onChanged }: { report: Report; onChanged: () => void }) {
+function ReportRow({ report: r, onChanged, locked }: RowProps & { report: Report }) {
   const api = useApi();
   const handle = reportHandle(r);
   const [targetStatus, setTargetStatus] = useState<string | undefined>();
@@ -294,7 +296,7 @@ function ReportRow({ report: r, onChanged }: { report: Report; onChanged: () => 
         <ReportTarget report={r} handle={handle} />
       </h3>
       {r.note ? <p className={styles.text}>{r.note}</p> : null}
-      <ActionBar actions={[...targetActions, ...reportActions]} onChanged={onChanged} />
+      <ActionBar actions={[...targetActions, ...reportActions]} onChanged={onChanged} locked={locked} />
     </article>
   );
 }
@@ -326,7 +328,7 @@ function LogRow({ entry: a }: { entry: StaffAction }) {
   );
 }
 
-function ActionBar({ actions, onChanged }: { actions: RowAction[]; onChanged: () => void }) {
+function ActionBar({ actions, onChanged, locked }: RowProps & { actions: RowAction[] }) {
   const noteId = useId();
   const [note, setNote] = useState("");
   const [pending, setPending] = useState<string | null>(null);
@@ -335,7 +337,7 @@ function ActionBar({ actions, onChanged }: { actions: RowAction[]; onChanged: ()
   const busy = useRef(false);
 
   async function act(a: RowAction) {
-    if (busy.current) return;
+    if (busy.current || locked) return;
     if (a.confirm && !window.confirm(a.confirm)) return;
     busy.current = true;
     setPending(a.key);
@@ -377,7 +379,7 @@ function ActionBar({ actions, onChanged }: { actions: RowAction[]; onChanged: ()
             key={a.key}
             type="button"
             className={`${buttons.ghost} ${buttons.small}${a.confirm ? ` ${styles.danger}` : ""}`}
-            disabled={pending !== null}
+            disabled={locked || pending !== null}
             onClick={() => void act(a)}
           >
             {ACTION_LABELS[a.key] ?? a.key}

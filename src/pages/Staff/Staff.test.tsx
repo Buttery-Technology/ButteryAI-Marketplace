@@ -140,6 +140,44 @@ describe("Staff page", () => {
     await waitFor(() => expect((approve as HTMLButtonElement).disabled).toBe(false));
   });
 
+  it("keeps the row's buttons disabled while the queue reload is pending, so a second click sends nothing", async () => {
+    let release: (p: Page<ListingSummary>) => void = () => {};
+    const staffListings = vi
+      .fn<() => Promise<Page<ListingSummary>>>()
+      .mockResolvedValueOnce(page([listingSummary({ status: "inReview" })]))
+      .mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    const { user, spies } = renderStaff(staff, { staffListings });
+    const item = await row("Contract Reviewer");
+    await user.type(within(item).getByLabelText("Note"), "Looks good.");
+    await user.click(within(item).getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(staffListings).toHaveBeenCalledTimes(2));
+    const buttons = within(item).getAllByRole("button") as HTMLButtonElement[];
+    expect(buttons.map((b) => b.disabled)).toEqual([true, true, true]);
+    await user.click(within(item).getByRole("button", { name: "Approve" }));
+    await user.click(within(item).getByRole("button", { name: "Hide" }));
+    expect(spies.actOnListing).toHaveBeenCalledTimes(1);
+    release(page([]));
+    await waitFor(() => expect(screen.queryByRole("article", { name: "Contract Reviewer" })).toBeNull());
+    expect(spies.actOnListing).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-enables the row once the reload settles and the row is still listed", async () => {
+    let release: (p: Page<ListingSummary>) => void = () => {};
+    const same = page([listingSummary({ status: "inReview" })]);
+    const staffListings = vi
+      .fn<() => Promise<Page<ListingSummary>>>()
+      .mockResolvedValueOnce(same)
+      .mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    const { user } = renderStaff(staff, { staffListings });
+    const item = await row("Contract Reviewer");
+    await user.click(within(item).getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(staffListings).toHaveBeenCalledTimes(2));
+    const approve = within(item).getByRole("button", { name: "Approve" }) as HTMLButtonElement;
+    expect(approve.disabled).toBe(true);
+    release(same);
+    await waitFor(() => expect(approve.disabled).toBe(false));
+  });
+
   it("Remove asks first and sends nothing when cancelled", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     const { user, spies } = renderStaff();
