@@ -1,27 +1,25 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "@/api/context";
-import { errorMessage } from "@/api/errors";
 import type { Page, Review, ReviewRequest, Viewer } from "@/api/types";
 import { Composer, ConfirmDelete, SelectField } from "@/components/Composer/Composer";
 import { Markdown } from "@/components/Markdown/Markdown";
+import { PagedFooter } from "@/components/PagedFooter/PagedFooter";
 import { ReportDialog } from "@/components/ReportDialog/ReportDialog";
 import { SignInLink } from "@/components/SignInLink/SignInLink";
+import { usePagedList } from "@/hooks/usePagedList";
 import { profilePath } from "@/lib/routes";
 import { formatDate } from "@/lib/sections";
 import { useSession } from "@/session/SessionContext";
 import buttons from "@/styles/buttons.module.scss";
 import styles from "./Reviews.module.scss";
 
-const PAGE_SIZE = 20;
 const RATING_OPTIONS = [
   { value: "", label: "No rating" },
   ...[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: `${n} out of 5` })),
 ];
 
 const sameID = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
-
-const appendNew = (have: Review[], more: Review[]) => [...have, ...more.filter((r) => !have.some((h) => sameID(h.id, r.id)))];
 
 type FormProps = { review?: Review; submitLabel: string; onSubmit(body: ReviewRequest): Promise<void>; onCancel?(): void };
 
@@ -109,32 +107,9 @@ type Props = { listingID: string; initial?: Page<Review>; viewer?: Viewer };
 export function Reviews({ listingID, initial, viewer }: Props) {
   const api = useApi();
   const session = useSession();
-  const [items, setItems] = useState<Review[]>(initial?.items ?? []);
-  const [hasMore, setHasMore] = useState(initial?.hasMore ?? false);
-  const [loading, setLoading] = useState(!initial);
-  const [loadFailure, setLoadFailure] = useState<{ err: unknown } | null>(null);
+  const list = usePagedList((q) => api.listReviews(listingID, q), initial);
+  const { items, setItems } = list;
   const [myID, setMyID] = useState(viewer?.myReviewID);
-
-  const load = useCallback(
-    async (offset: number) => {
-      setLoading(true);
-      setLoadFailure(null);
-      try {
-        const page = await api.listReviews(listingID, { limit: PAGE_SIZE, offset });
-        setItems((have) => (offset === 0 ? page.items : appendNew(have, page.items)));
-        setHasMore(page.hasMore);
-      } catch (err) {
-        setLoadFailure({ err });
-      } finally {
-        setLoading(false);
-      }
-    },
-    [api, listingID],
-  );
-
-  useEffect(() => {
-    if (!initial) void load(0);
-  }, [initial, load]);
 
   const profile = session.status === "signedIn" ? session.profile : undefined;
   const mine = items.find((r) => sameID(r.id, myID));
@@ -185,23 +160,8 @@ export function Reviews({ listingID, initial, viewer }: Props) {
             />
           ))}
         </div>
-      ) : !loading && !loadFailure ? (
-        <p className={styles.prompt}>No reviews yet.</p>
       ) : null}
-      {loading ? <p className={styles.prompt}>Loading reviews.</p> : null}
-      {loadFailure ? (
-        <p className={styles.error} role="alert">
-          {errorMessage(loadFailure.err)}{" "}
-          <button type="button" className={buttons.link} onClick={() => void load(items.length)}>
-            Try again
-          </button>
-        </p>
-      ) : null}
-      {hasMore && !loading && !loadFailure ? (
-        <button type="button" className={`${buttons.ghost} ${buttons.small}`} onClick={() => void load(items.length)}>
-          Load more reviews
-        </button>
-      ) : null}
+      <PagedFooter list={list} empty="No reviews yet." loadingText="Loading reviews." moreLabel="Load more reviews" />
     </div>
   );
 }

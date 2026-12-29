@@ -1,0 +1,11 @@
+@use "@/styles/tokens" as *;
+
+.note {
+  margin: 0;
+  color: $text-secondary;
+}
+
+.error {
+  margin: 0;
+  color: $red-ink;
+}

@@ -1,23 +1,21 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "@/api/context";
-import { errorMessage } from "@/api/errors";
 import type { Comment, Page } from "@/api/types";
 import { Composer, ConfirmDelete, type ComposerField } from "@/components/Composer/Composer";
 import { Markdown } from "@/components/Markdown/Markdown";
+import { PagedFooter } from "@/components/PagedFooter/PagedFooter";
 import { ReportDialog } from "@/components/ReportDialog/ReportDialog";
 import { SignInLink } from "@/components/SignInLink/SignInLink";
+import { usePagedList } from "@/hooks/usePagedList";
 import { profilePath } from "@/lib/routes";
 import { formatDate } from "@/lib/sections";
 import { useSession } from "@/session/SessionContext";
 import buttons from "@/styles/buttons.module.scss";
 import styles from "./Discussion.module.scss";
 
-const PAGE_SIZE = 20;
 const MAX_BODY = 2000;
 const NEW_COMMENT: ComposerField[] = [{ name: "body", label: "Add a comment", max: MAX_BODY, multiline: true }];
-
-const appendNew = (have: Comment[], more: Comment[]) => [...have, ...more.filter((c) => !have.some((h) => h.id === c.id))];
 
 const without = (items: Comment[], id: string) =>
   items
@@ -108,32 +106,9 @@ type Props = { listingID: string; initial?: Page<Comment> };
 export function Discussion({ listingID, initial }: Props) {
   const api = useApi();
   const session = useSession();
-  const [items, setItems] = useState<Comment[]>(initial?.items ?? []);
-  const [hasMore, setHasMore] = useState(initial?.hasMore ?? false);
-  const [loading, setLoading] = useState(!initial);
-  const [loadFailure, setLoadFailure] = useState<{ err: unknown } | null>(null);
+  const list = usePagedList((q) => api.listComments(listingID, q), initial);
+  const { items, setItems } = list;
   const [replyTo, setReplyTo] = useState<string | null>(null);
-
-  const load = useCallback(
-    async (offset: number) => {
-      setLoading(true);
-      setLoadFailure(null);
-      try {
-        const page = await api.listComments(listingID, { limit: PAGE_SIZE, offset });
-        setItems((have) => (offset === 0 ? page.items : appendNew(have, page.items)));
-        setHasMore(page.hasMore);
-      } catch (err) {
-        setLoadFailure({ err });
-      } finally {
-        setLoading(false);
-      }
-    },
-    [api, listingID],
-  );
-
-  useEffect(() => {
-    if (!initial) void load(0);
-  }, [initial, load]);
 
   const profile = session.status === "signedIn" ? session.profile : undefined;
 
@@ -185,23 +160,8 @@ export function Discussion({ listingID, initial }: Props) {
             </li>
           ))}
         </ul>
-      ) : !loading && !loadFailure ? (
-        <p className={styles.prompt}>No comments yet.</p>
       ) : null}
-      {loading ? <p className={styles.prompt}>Loading comments.</p> : null}
-      {loadFailure ? (
-        <p className={styles.error} role="alert">
-          {errorMessage(loadFailure.err)}{" "}
-          <button type="button" className={buttons.link} onClick={() => void load(items.length)}>
-            Try again
-          </button>
-        </p>
-      ) : null}
-      {hasMore && !loading && !loadFailure ? (
-        <button type="button" className={`${buttons.ghost} ${buttons.small}`} onClick={() => void load(items.length)}>
-          Load more comments
-        </button>
-      ) : null}
+      <PagedFooter list={list} empty="No comments yet." loadingText="Loading comments." moreLabel="Load more comments" />
     </div>
   );
 }
