@@ -107,15 +107,6 @@
 .section {
   @include sectionShell;
   max-width: 1180px;
-  padding-block: 56px;
-
-  @include mq(1200) {
-    padding-block: 44px;
-  }
-
-  @include mq(768) {
-    padding-block: 32px;
-  }
 }
 
 .sectionTitle {
