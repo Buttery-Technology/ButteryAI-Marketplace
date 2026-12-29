@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Client } from "@/api/client";
+import { ApiError, type Client } from "@/api/client";
 import { errorMessage } from "@/api/errors";
 import type { Api } from "@/api/marketplace";
 import { config } from "@/lib/config";
@@ -49,9 +49,11 @@ export function SessionProvider({ client, api, children }: { client: Client; api
     try {
       await client.send("POST", "/sso/logout");
     } catch (err) {
-      const error: SessionError = { during: "signOut", message: errorMessage(err) };
-      setCurrent((prev) => ({ ...prev, error }));
-      return;
+      if (!(err instanceof ApiError && err.status === 401)) {
+        const error: SessionError = { during: "signOut", message: errorMessage(err) };
+        setCurrent((prev) => ({ ...prev, error }));
+        return;
+      }
     }
     ++generation.current;
     setCurrent({ state: { status: "signedOut" } });

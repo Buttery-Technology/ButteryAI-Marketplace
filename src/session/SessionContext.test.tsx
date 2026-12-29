@@ -174,6 +174,27 @@ describe("SessionProvider", () => {
     expect(screen.getByText("status:signedIn")).toBeTruthy();
   });
 
+  it("a 401 from logout means the session is already gone: signed out with no error", async () => {
+    scripted({ "/users/me": [me200], "/marketplace/me": [mp200], "/sso/logout": [status(401)] });
+    await screen.findByText("status:signedIn");
+    await act(() => latest.signOut());
+    expect(screen.getByText("status:signedOut")).toBeTruthy();
+    expect(screen.getByText("error:none")).toBeTruthy();
+  });
+
+  it("a successful logout signs out without refetching /users/me", async () => {
+    const { calls } = scripted({
+      "/users/me": [me200, status(503)],
+      "/marketplace/me": [mp200],
+      "/sso/logout": [() => new Response(null, { status: 204 })],
+    });
+    await screen.findByText("status:signedIn");
+    await act(() => latest.signOut());
+    expect(screen.getByText("status:signedOut")).toBeTruthy();
+    expect(screen.getByText("error:none")).toBeTruthy();
+    expect(calls.filter((c) => c.endsWith("/users/me"))).toHaveLength(1);
+  });
+
   it("useSession throws outside a provider", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => render(<Probe />)).toThrow(/SessionProvider/);
