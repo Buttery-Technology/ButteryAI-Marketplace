@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useApi } from "@/api/context";
 import type { ListingDetail } from "@/api/types";
 import { useResource } from "@/api/useResource";
@@ -17,9 +17,10 @@ import { SpecialistMark } from "@/components/SpecialistMark/SpecialistMark";
 import { VersionHistory } from "@/components/VersionHistory/VersionHistory";
 import { specialistForCategory } from "@/lib/categories";
 import { config } from "@/lib/config";
-import { modelPath, profilePath, systemPath } from "@/lib/routes";
+import { listingPath, modelPath, profilePath, systemPath } from "@/lib/routes";
 import { buildSections, httpsHref, parseVersionParam, providerLabel, type SectionId, type SectionModel } from "@/lib/sections";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { NotFound } from "@/pages/NotFound/NotFound";
 import styles from "./SystemDetail.module.scss";
 
 function ExternalLink({ href, children }: { href?: string; children: ReactNode }) {
@@ -141,15 +142,20 @@ export function SystemDetail() {
   const listing = useResource(() => api.getListing(slug), [api, slug]);
   const detail = listing.data;
   const wanted = parseVersionParam(params.get("version"));
-  const other = detail && wanted !== null && wanted !== detail.version.number ? wanted : null;
+  const isSystem = detail?.kind === "system";
+  const other = detail && isSystem && wanted !== null && wanted !== detail.version.number ? wanted : null;
   const otherVersion = useResource(
     () => (detail && other !== null ? api.getVersion(detail.id, other) : Promise.resolve(undefined)),
     [api, detail?.id, other],
   );
-  useDocumentTitle(detail ? `${detail.title} · ButteryAI Marketplace` : "ButteryAI Marketplace");
+  useDocumentTitle(detail && isSystem ? `${detail.title} · ButteryAI Marketplace` : "ButteryAI Marketplace");
 
   if (listing.status === "error") return <ErrorView error={listing.error} onRetry={listing.reload} />;
   if (!detail) return <div className={styles.loading} aria-busy="true" />;
+  if (!isSystem) {
+    const target = listingPath(detail);
+    return target.startsWith("/systems/") ? <NotFound /> : <Navigate to={target} replace />;
+  }
 
   const pending = other !== null && otherVersion.status === "loading" ? other : null;
   const viewing = other !== null && otherVersion.data ? otherVersion.data : null;

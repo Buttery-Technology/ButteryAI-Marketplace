@@ -242,6 +242,28 @@ describe("SystemDetail", () => {
     expect(within(sectionRow("Version history")).getByRole("link", { name: "Version 1" }).getAttribute("aria-current")).toBe("page");
   });
 
+  it("a model listing opened at /systems/<id> is replaced by its model page", async () => {
+    const r = show(
+      fullDetail({ kind: "model", slug: undefined, provider: "anthropic", model: "claude-sonnet-4-5" }),
+      `/systems/${IDS.listing}`,
+    );
+    await waitFor(() => expect(r.location()).toBe("/models/anthropic/claude-sonnet-4-5"));
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByText("Add to ButteryAI")).toBeNull();
+  });
+
+  it("a non-system listing with no other page renders NotFound, not a system page", async () => {
+    show(fullDetail({ kind: "model", slug: undefined, provider: undefined, model: undefined }), `/systems/${IDS.listing}`);
+    expect(await screen.findByRole("heading", { name: "We couldn't find that." })).toBeTruthy();
+    expect(screen.queryByText("Contract Reviewer")).toBeNull();
+  });
+
+  it("a system listing opened by id stays on its page", async () => {
+    const r = show(fullDetail(), `/systems/${IDS.listing}`);
+    await screen.findByRole("heading", { level: 1, name: "Contract Reviewer" });
+    expect(r.location()).toBe(`/systems/${IDS.listing}`);
+  });
+
   it("a 404 renders NotFound", async () => {
     show(new ApiError(404, "NOT_FOUND", "x"));
     expect(await screen.findByRole("heading", { name: "We couldn't find that." })).toBeTruthy();
