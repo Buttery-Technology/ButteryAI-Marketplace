@@ -1,0 +1,52 @@
+@use "@/styles/mixins" as *;
+@use "@/styles/tokens" as *;
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid $hairline;
+  border-radius: $radius-pill;
+  background: #fff;
+  color: $text;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+
+  &:hover:not(:disabled) {
+    border-color: $blue;
+  }
+
+  &[aria-pressed="true"] {
+    border-color: $blue;
+    background: $blue-bg;
+    color: $blue;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  color: $red-ink;
+}
