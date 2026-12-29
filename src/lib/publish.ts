@@ -9,6 +9,7 @@ import type {
   Price,
   PublishRequest,
 } from "@/api/types";
+import { isHFRepoID } from "@/lib/hf";
 
 export type PublishMode = "create" | "edit";
 
@@ -131,17 +132,13 @@ export function emptyDraft(): Draft {
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,119}$/;
-const HF_PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
 const encoder = new TextEncoder();
 
 const chars = (s: string) => [...s.trim()].length;
 const blank = (s: string) => s.trim() === "";
 const allBlank = (o: Record<string, string>) => Object.values(o).every(blank);
 
-const isHFRepo = (s: string): boolean => {
-  const parts = s.trim().split("/");
-  return parts.length === 2 && parts.every((p) => HF_PART.test(p) && !p.includes(".."));
-};
+const isHFRepo = (s: string): boolean => isHFRepoID(s.trim());
 
 const isSafeURL = (raw: string): boolean => {
   const url = raw.trim();
