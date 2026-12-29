@@ -31,15 +31,13 @@ export function signInUrl(webOrigin: string, returnTo: string): string {
 
 const SIGNED_OUT: SessionState = { status: "signedOut" };
 
+const isUnauthorized = (err: unknown) =>
+  typeof err === "object" && err !== null && (err as { status?: unknown }).status === 401;
+
 export async function loadSession({ client, api }: { client: Pick<Client, "get">; api: Pick<Api, "me"> }): Promise<SessionState> {
-  let user: SessionUser | null;
   try {
-    user = parseSessionUser(await client.get<unknown>("/users/me"));
-  } catch {
-    return SIGNED_OUT;
-  }
-  if (!user) return SIGNED_OUT;
-  try {
+    const user = parseSessionUser(await client.get<unknown>("/users/me"));
+    if (!user) return SIGNED_OUT;
     const me = await api.me();
     return {
       status: "signedIn",
@@ -49,7 +47,8 @@ export async function loadSession({ client, api }: { client: Pick<Client, "get">
       contentPolicyVersion: me.contentPolicyVersion,
       limits: me.limits ?? {},
     };
-  } catch {
-    return SIGNED_OUT;
+  } catch (err) {
+    if (isUnauthorized(err)) return SIGNED_OUT;
+    throw err;
   }
 }

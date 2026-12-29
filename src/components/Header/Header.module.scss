@@ -130,3 +130,13 @@ $shadow: 0 8px 24px rgba(5, 17, 34, 0.08);
   margin: 0 4px;
   background: #d8dde1;
 }
+
+.notice {
+  max-width: 1180px;
+  margin: 12px auto 0;
+  padding: 0 24px;
+
+  @include mq(600) {
+    padding: 0 12px;
+  }
+}

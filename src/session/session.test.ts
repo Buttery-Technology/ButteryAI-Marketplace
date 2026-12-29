@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/api/client";
 import { loadSession, parseSessionUser, signInUrl } from "./session";
 
 describe("parseSessionUser", () => {
@@ -32,9 +33,25 @@ describe("loadSession", () => {
     expect(s).toMatchObject({ status: "signedIn", userID: "U1", isStaff: true, profile: { handle: "kim" }, contentPolicyVersion: "2026-12-22" });
     expect(JSON.stringify(s)).not.toContain("a@b.c");
   });
-  it("treats a failed marketplace /me as signed out", async () => {
+  it("treats a 401 from marketplace /me as signed out", async () => {
     const client = { get: vi.fn(async () => ({ id: "U1", systemAccessLevel: "user" })) } as never;
-    const failing = { me: vi.fn(async () => { throw new Error("x"); }) } as never;
+    const failing = { me: vi.fn(async () => { throw new ApiError(401, "UNAUTHORIZED", "x"); }) } as never;
     expect(await loadSession({ client, api: failing })).toEqual({ status: "signedOut" });
+  });
+  it("treats an unparseable user as signed out without asking marketplace /me", async () => {
+    const client = { get: vi.fn(async () => ({ email: "a@b.c" })) } as never;
+    const me = vi.fn();
+    expect(await loadSession({ client, api: { me } as never })).toEqual({ status: "signedOut" });
+    expect(me).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["5xx", new ApiError(503, undefined, "x")],
+    ["network", new ApiError(0, undefined, "x")],
+    ["local 429 block", new ApiError(429, "RATE_LIMITED_LOCAL", "x")],
+  ])("rethrows a %s failure from /users/me or marketplace /me", async (_name, err) => {
+    const throwing = vi.fn(async () => { throw err; });
+    await expect(loadSession({ client: { get: throwing } as never, api: api({}) })).rejects.toBe(err);
+    const client = { get: vi.fn(async () => ({ id: "U1" })) } as never;
+    await expect(loadSession({ client, api: { me: throwing } as never })).rejects.toBe(err);
   });
 });

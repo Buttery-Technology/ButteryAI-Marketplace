@@ -5,7 +5,7 @@ import { createClient } from "@/api/client";
 import { makeApi } from "@/api/marketplace";
 import { config } from "@/lib/config";
 import { signInUrl } from "./session";
-import { SessionProvider, useSession } from "./SessionContext";
+import { SessionProvider, useSession, type Session } from "./SessionContext";
 
 type Call = { url: string; init: RequestInit };
 
@@ -34,17 +34,47 @@ function setup() {
   return { calls, client, api: makeApi(client) };
 }
 
+let latest: Session;
+
 function Probe() {
   const s = useSession();
+  latest = s;
   return (
     <div>
       <p>status:{s.status}</p>
       <p>staff:{String(s.isStaff)}</p>
+      <p>error:{s.error ? `${s.error.during}:${s.error.message}` : "none"}</p>
       <button onClick={() => void s.signOut()}>out</button>
       <button onClick={() => s.signIn()}>in</button>
     </div>
   );
 }
+
+type Answer = () => Response;
+
+function scripted(answers: Record<string, Answer[]>) {
+  const calls: string[] = [];
+  const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    calls.push(url);
+    const key = Object.keys(answers).find((k) => url.endsWith(k));
+    const queue = key ? answers[key] : undefined;
+    if (!queue?.length) return json(404, {});
+    return (queue.length > 1 ? queue.shift()! : queue[0])();
+  });
+  const client = createClient({ apiRoot: "https://x.test/api", fetchFn });
+  const api = makeApi(client);
+  render(
+    <SessionProvider client={client} api={api}>
+      <Probe />
+    </SessionProvider>,
+  );
+  return { calls };
+}
+
+const me200 = () => json(200, { id: "U1", email: "a@b.c", systemAccessLevel: "user" });
+const mp200 = () => json(200, { contentPolicyVersion: "2026-12-22", limits: {} });
+const status = (code: number) => () => json(code, { error: { code: "X", message: "server text" } });
 
 describe("SessionProvider", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -84,6 +114,64 @@ describe("SessionProvider", () => {
     await waitFor(() =>
       expect(location.href).toBe(signInUrl(config.webOrigin, "https://marketplace.butteryai.com/systems/x?y=1")),
     );
+  });
+
+  it("refresh during a 5xx keeps the signed-in state", async () => {
+    scripted({ "/users/me": [me200, status(503)], "/marketplace/me": [mp200] });
+    await screen.findByText("status:signedIn");
+    await act(() => latest.refresh());
+    expect(screen.getByText("status:signedIn")).toBeTruthy();
+    expect(screen.getByText("error:none")).toBeTruthy();
+  });
+
+  it("refresh during a 429 and the local 429 block keeps the signed-in state", async () => {
+    const { calls } = scripted({
+      "/users/me": [me200, () => new Response('{"error":"Too many requests."}', { status: 429 }), me200],
+      "/marketplace/me": [mp200],
+    });
+    await screen.findByText("status:signedIn");
+    await act(() => latest.refresh());
+    expect(calls.filter((c) => c.endsWith("/users/me"))).toHaveLength(2);
+    expect(screen.getByText("status:signedIn")).toBeTruthy();
+    const before = calls.length;
+    await act(() => latest.refresh());
+    expect(calls.length).toBe(before);
+    expect(screen.getByText("status:signedIn")).toBeTruthy();
+  });
+
+  it("a first-load 5xx is signed out with a load error", async () => {
+    scripted({ "/users/me": [status(502)] });
+    await screen.findByText("status:signedOut");
+    expect(screen.getByText(/^error:load:/).textContent).toContain("our side");
+    expect(document.body.textContent).not.toContain("server text");
+  });
+
+  it("a first-load network failure on marketplace /me is signed out with a load error", async () => {
+    scripted({ "/users/me": [me200], "/marketplace/me": [() => { throw new TypeError("offline"); }] });
+    await screen.findByText("status:signedOut");
+    expect(screen.getByText(/^error:load:/)).toBeTruthy();
+  });
+
+  it("a 401 is signed out with no error", async () => {
+    scripted({ "/users/me": [status(401)] });
+    await screen.findByText("status:signedOut");
+    expect(screen.getByText("error:none")).toBeTruthy();
+  });
+
+  it("retrying after a first-load failure signs in and clears the error", async () => {
+    scripted({ "/users/me": [status(503), me200], "/marketplace/me": [mp200] });
+    await screen.findByText(/^error:load:/);
+    await act(() => latest.refresh());
+    expect(screen.getByText("status:signedIn")).toBeTruthy();
+    expect(screen.getByText("error:none")).toBeTruthy();
+  });
+
+  it("a failed logout keeps the signed-in state and sets a signOut error", async () => {
+    scripted({ "/users/me": [me200], "/marketplace/me": [mp200], "/sso/logout": [status(500)] });
+    await screen.findByText("status:signedIn");
+    await act(() => latest.signOut());
+    expect(screen.getByText(/^error:signOut:/)).toBeTruthy();
+    expect(screen.getByText("status:signedIn")).toBeTruthy();
   });
 
   it("useSession throws outside a provider", () => {

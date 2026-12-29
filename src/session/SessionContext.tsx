@@ -1,11 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Client } from "@/api/client";
+import { errorMessage } from "@/api/errors";
 import type { Api } from "@/api/marketplace";
 import { config } from "@/lib/config";
 import { loadSession, signInUrl, type SessionState } from "./session";
 
+export type SessionError = { during: "load" | "signOut"; message: string };
+
 export type Session = SessionState & {
   isStaff: boolean;
+  error?: SessionError;
   signIn(returnTo?: string): void;
   signOut(): Promise<void>;
   refresh(): Promise<void>;
@@ -18,13 +22,19 @@ export function StaticSessionProvider({ value, children }: { value: Session; chi
 }
 
 export function SessionProvider({ client, api, children }: { client: Client; api: Api; children: ReactNode }) {
-  const [state, setState] = useState<SessionState>({ status: "loading" });
+  const [current, setCurrent] = useState<{ state: SessionState; error?: SessionError }>({ state: { status: "loading" } });
   const generation = useRef(0);
 
   const refresh = useCallback(async () => {
     const mine = ++generation.current;
-    const next = await loadSession({ client, api });
-    if (mine === generation.current) setState(next);
+    try {
+      const next = await loadSession({ client, api });
+      if (mine === generation.current) setCurrent({ state: next });
+    } catch (err) {
+      if (mine !== generation.current) return;
+      const error: SessionError = { during: "load", message: errorMessage(err) };
+      setCurrent((prev) => (prev.state.status === "loading" ? { state: { status: "signedOut" }, error } : prev));
+    }
   }, [client, api]);
 
   useEffect(() => {
@@ -36,14 +46,28 @@ export function SessionProvider({ client, api, children }: { client: Client; api
   }, []);
 
   const signOut = useCallback(async () => {
-    await client.send("POST", "/sso/logout").catch(() => undefined);
-    await refresh();
-  }, [client, refresh]);
+    try {
+      await client.send("POST", "/sso/logout");
+    } catch (err) {
+      const error: SessionError = { during: "signOut", message: errorMessage(err) };
+      setCurrent((prev) => ({ ...prev, error }));
+      return;
+    }
+    ++generation.current;
+    setCurrent({ state: { status: "signedOut" } });
+  }, [client]);
 
-  const value = useMemo<Session>(
-    () => ({ ...state, isStaff: state.status === "signedIn" && state.isStaff, signIn, signOut, refresh }),
-    [state, signIn, signOut, refresh],
-  );
+  const value = useMemo<Session>(() => {
+    const { state, error } = current;
+    return {
+      ...state,
+      isStaff: state.status === "signedIn" && state.isStaff,
+      ...(error ? { error } : {}),
+      signIn,
+      signOut,
+      refresh,
+    };
+  }, [current, signIn, signOut, refresh]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

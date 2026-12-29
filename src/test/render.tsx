@@ -10,7 +10,7 @@ import { StaticSessionProvider, type Session } from "@/session/SessionContext";
 import { fakeApi } from "./fakeApi";
 
 type SignedIn = Extract<SessionState, { status: "signedIn" }>;
-export type SessionOverrides = SessionState & Partial<Pick<Session, "signIn" | "signOut" | "refresh">>;
+export type SessionOverrides = SessionState & Partial<Pick<Session, "signIn" | "signOut" | "refresh" | "error">>;
 
 export const signedOut: SessionState = { status: "signedOut" };
 
