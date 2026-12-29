@@ -28,6 +28,11 @@ describe("deploy.yml", () => {
   it("queues deploys instead of cancelling one that is running", () => {
     expect(deploy).toMatch(/concurrency:\s*\n\s+group: pages\s*\n\s+cancel-in-progress: false/);
   });
+  it("gives both jobs a 15 minute timeout", () => {
+    expect(deploy).toMatch(/^ {2}build:\n {4}runs-on: ubuntu-latest\n {4}timeout-minutes: 15$/m);
+    expect(deploy).toMatch(/^ {2}deploy:\n {4}needs: build\n {4}runs-on: ubuntu-latest\n {4}timeout-minutes: 15$/m);
+    expect(deploy.match(/timeout-minutes:/g)).toHaveLength(2);
+  });
   it("never touches staging and never restores a cache", () => {
     expect(deploy).not.toContain("staging");
     expect(deploy).not.toContain("actions/cache");

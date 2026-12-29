@@ -12,6 +12,16 @@ describe("fetchExport", () => {
     expect(f).toHaveBeenCalledTimes(1);
     expect(String((f.mock.calls[0] as unknown[])[0])).toBe(`${BASE}/export`);
   });
+  it("passes a 60 second timeout signal to the request", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    const f = vi.fn(async () => json(GOOD));
+    await fetchExport(f as unknown as typeof fetch, BASE);
+    expect(timeout).toHaveBeenCalledWith(60_000);
+    const init = (f.mock.calls[0] as unknown[])[1] as RequestInit;
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.signal?.aborted).toBe(false);
+    timeout.mockRestore();
+  });
   it("ignores a trailing slash on the base", async () => {
     const f = vi.fn(async () => json(GOOD));
     await fetchExport(f as unknown as typeof fetch, `${BASE}/`);
