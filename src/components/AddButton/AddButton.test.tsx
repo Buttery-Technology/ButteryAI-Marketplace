@@ -16,7 +16,7 @@ describe("AddButton", () => {
     const r = renderWithApp(<AddButton listing={listingSummary()} live={false} open={open} />);
     const button = screen.getByRole("button", { name: "Add to ButteryAI" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(screen.getByText("Coming in ButteryAI 1.2.8")).toBeTruthy();
+    expect(screen.getByText("Coming in ButteryAI 1.2.9")).toBeTruthy();
     await r.user.click(button);
     expect(open).not.toHaveBeenCalled();
     expect(window.location.href).toBe(before);

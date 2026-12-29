@@ -61,7 +61,7 @@ describe("SystemDetail", () => {
     show(fullDetail());
     await screen.findByRole("heading", { level: 1, name: "Contract Reviewer" });
     expect((screen.getByRole("button", { name: "Add to ButteryAI" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("Coming in ButteryAI 1.2.8")).toBeTruthy();
+    expect(screen.getByText("Coming in ButteryAI 1.2.9")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Sign in to favorite" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
   });

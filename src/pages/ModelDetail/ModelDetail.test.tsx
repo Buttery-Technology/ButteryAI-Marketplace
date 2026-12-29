@@ -104,13 +104,13 @@ describe("ModelDetail", () => {
     const first = renderModel(modelApi().api);
     await screen.findByRole("heading", { level: 1, name: "GPT-5" });
     expect((screen.getByRole("button", { name: "Add to ButteryAI" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("Coming in ButteryAI 1.2.8")).toBeTruthy();
+    expect(screen.getByText("Coming in ButteryAI 1.2.9")).toBeTruthy();
     first.unmount();
 
     renderModel(modelApi({}, [modelEntry({ addable: false })]).api);
     await screen.findByRole("heading", { level: 1, name: "GPT-5" });
     expect(screen.queryByText("Add to ButteryAI")).toBeNull();
-    expect(screen.queryByText("Coming in ButteryAI 1.2.8")).toBeNull();
+    expect(screen.queryByText("Coming in ButteryAI 1.2.9")).toBeNull();
   });
 
   it("enables the Add button, not a bare link, once the handler is live", async () => {
@@ -119,7 +119,7 @@ describe("ModelDetail", () => {
     const add = (await screen.findByRole("button", { name: "Add to ButteryAI" })) as HTMLButtonElement;
     expect(add.disabled).toBe(false);
     expect(screen.queryByRole("link", { name: "Add to ButteryAI" })).toBeNull();
-    expect(screen.queryByText("Coming in ButteryAI 1.2.8")).toBeNull();
+    expect(screen.queryByText("Coming in ButteryAI 1.2.9")).toBeNull();
   });
 
   it("shows reviews and discussion for the model listing", async () => {

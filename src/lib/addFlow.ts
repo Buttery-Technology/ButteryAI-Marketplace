@@ -1,6 +1,6 @@
 import type { ListingSummary } from "@/api/types";
 
-export const ADD_COMING_COPY = "Coming in ButteryAI 1.2.8";
+export const ADD_COMING_COPY = "Coming in ButteryAI 1.2.9";
 export const DOWNLOAD_URL = "https://www.butteryai.com/download";
 
 const UUID = /^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/;

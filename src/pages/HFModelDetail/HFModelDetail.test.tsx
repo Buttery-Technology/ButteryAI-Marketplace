@@ -177,7 +177,7 @@ describe("HFModelDetail", () => {
     await screen.findByRole("heading", { level: 1 });
     const add = within(header()).getByRole("button", { name: "Add to ButteryAI" }) as HTMLButtonElement;
     expect(add.disabled).toBe(true);
-    expect(screen.getByText("Coming in ButteryAI 1.2.8")).toBeTruthy();
+    expect(screen.getByText("Coming in ButteryAI 1.2.9")).toBeTruthy();
   });
 
   it("enables the Add button once the handler is live", async () => {
