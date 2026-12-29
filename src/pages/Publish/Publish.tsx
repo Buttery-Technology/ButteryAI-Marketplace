@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { ApiError } from "@/api/client";
 import { useApi } from "@/api/context";
 import { errorMessage } from "@/api/errors";
-import type { PublishRequest } from "@/api/types";
+import type { PublishRequest, PublishResponse } from "@/api/types";
+import { flashState } from "@/components/Flash/Flash";
 import { Markdown } from "@/components/Markdown/Markdown";
 import { Notice } from "@/components/Notice/Notice";
 import { SignInLink } from "@/components/SignInLink/SignInLink";
@@ -73,8 +74,8 @@ type FormProps = {
   mode: PublishMode;
   initial: Draft;
   slug?: string;
-  save(body: PublishRequest): Promise<unknown>;
-  onSaved(): void;
+  save(body: PublishRequest): Promise<PublishResponse>;
+  onSaved(res: PublishResponse): void;
   onDelete?: () => Promise<void>;
 };
 
@@ -150,8 +151,7 @@ export function ListingForm({ mode, initial, slug, save, onSaved, onDelete }: Fo
           return;
         }
       }
-      await save(body);
-      onSaved();
+      onSaved(await save(body));
     } catch (err) {
       if (err instanceof ApiError && err.code === "SLUG_TAKEN" && body.slug) {
         setTakenSlug(body.slug);
@@ -456,18 +456,16 @@ export function ListingForm({ mode, initial, slug, save, onSaved, onDelete }: Fo
       </section>
 
       <section className={styles.section}>
-        {mode === "edit" ? (
-          <Field id="changelog" label="What changed" hint="Shown in the version history." error={errors.changelog}>
-            {(control) => (
-              <textarea
-                {...control}
-                className={`${fieldStyles.textarea} ${styles.short}`}
-                value={draft.changelog}
-                onChange={(e) => set({ changelog: e.target.value })}
-              />
-            )}
-          </Field>
-        ) : null}
+        <Field id="changelog" label="What changed" hint="Shown in the version history." error={errors.changelog}>
+          {(control) => (
+            <textarea
+              {...control}
+              className={`${fieldStyles.textarea} ${styles.short}`}
+              value={draft.changelog}
+              onChange={(e) => set({ changelog: e.target.value })}
+            />
+          )}
+        </Field>
         <div className={fieldStyles.field}>
           <span className={fieldStyles.label}>Price</span>
           <p className={styles.static}>Free</p>
@@ -549,7 +547,14 @@ export function Publish() {
         <h1 className={styles.title}>Publish a system</h1>
         <p className={styles.lead}>Share a system you built in ButteryAI. People find it here and add it to their own ButteryAI.</p>
       </header>
-      <ListingForm mode="create" initial={emptyDraft()} save={(body) => api.publish(body)} onSaved={() => navigate("/me")} />
+      <ListingForm
+        mode="create"
+        initial={emptyDraft()}
+        save={(body) => api.publish(body)}
+        onSaved={({ listing }) =>
+          navigate("/me", { state: flashState({ kind: "published", title: listing.title, status: listing.status }) })
+        }
+      />
     </div>
   );
 }

@@ -5,7 +5,8 @@ import { ApiError } from "@/api/client";
 import type { ImportResponse, PublishRequest, PublishResponse } from "@/api/types";
 import { fakeApi } from "@/test/fakeApi";
 import { IDS, listingDetail, manifest, modelEntry, page, profile } from "@/test/fixtures";
-import { renderWithApp, signedIn, signedOut, type SessionOverrides } from "@/test/render";
+import { Flash } from "@/components/Flash/Flash";
+import { renderWithApp, signedIn, signedOut, type AppRender, type SessionOverrides } from "@/test/render";
 import { EditListing } from "./EditListing";
 import { Publish } from "./Publish";
 
@@ -13,11 +14,25 @@ const FREE = { model: "free", amount: 0, currency: "USD" } as const;
 const clean: ImportResponse = { dropped: [], rejected: [] };
 const published = (): PublishResponse => ({ listing: listingDetail({ status: "inReview" }), dropped: [] });
 
+function MePage() {
+  return (
+    <>
+      <Flash />
+      <p>Your systems</p>
+    </>
+  );
+}
+
+async function fill(user: AppRender["user"], label: string, text: string) {
+  await user.click(screen.getByLabelText(label));
+  await user.paste(text);
+}
+
 function renderPublish(api = fakeApi(), session: SessionOverrides = signedIn({ profile: profile() })) {
   return renderWithApp(
     <Routes>
       <Route path="/publish" element={<Publish />} />
-      <Route path="/me" element={<p>Your systems</p>} />
+      <Route path="/me" element={<MePage />} />
     </Routes>,
     { api, session, route: "/publish" },
   );
@@ -27,7 +42,7 @@ function renderEdit(api = fakeApi(), session: SessionOverrides = signedIn({ prof
   return renderWithApp(
     <Routes>
       <Route path="/systems/:slug/edit" element={<EditListing />} />
-      <Route path="/me" element={<p>Your systems</p>} />
+      <Route path="/me" element={<MePage />} />
     </Routes>,
     { api, session, route: "/systems/contract-reviewer/edit" },
   );
@@ -91,7 +106,31 @@ describe("Publish", () => {
       manifest: { manifestVersion: 1, nodes: [node] },
       price: FREE,
     });
+    expect(await screen.findByText("Your systems")).toBeTruthy();
+  });
+
+  it("shows What changed and sends it on create when filled", async () => {
+    const publish = vi.fn(async (_body: PublishRequest) => published());
+    const { user, location } = renderPublish(fakeApi({ publish }));
+    await fill(user, "Name", "Code reviewer");
+    await fill(user, "Summary", "Reviews diffs.");
+    await fill(user, "What changed", "  First version.  ");
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(location()).toBe("/me"));
+    expect(publish.mock.calls[0][0].changelog).toBe("First version.");
+  });
+
+  it("a 201 lands on /me with a banner naming the listing and its review status", async () => {
+    const publish = vi.fn(async () => ({ listing: listingDetail({ title: "Code reviewer", status: "inReview" }), dropped: [] }));
+    const { user } = renderPublish(fakeApi({ publish }));
+    await fill(user, "Name", "Code reviewer");
+    await fill(user, "Summary", "Reviews diffs.");
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    expect((await screen.findByRole("status")).textContent).toContain(
+      "Code reviewer was submitted. First listings are usually reviewed within a day.",
+    );
     expect(screen.getByText("Your systems")).toBeTruthy();
+    expect(publish.mock.calls[0]).toEqual([expect.not.objectContaining({ changelog: expect.anything() })]);
   });
 
   it("a double click submits once", async () => {
@@ -310,6 +349,7 @@ describe("EditListing", () => {
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(location()).toBe("/me"));
+    expect((await screen.findByRole("status")).textContent).toContain("Changes saved.");
     expect(updateListing).toHaveBeenCalledTimes(1);
     const [id, body] = updateListing.mock.calls[0];
     expect(id).toBe(IDS.listing);
@@ -333,6 +373,7 @@ describe("EditListing", () => {
     const { user, location } = renderEdit(fakeApi({ getListing, deleteListing }));
     await user.click(await screen.findByRole("button", { name: "Delete listing" }));
     await waitFor(() => expect(location()).toBe("/me"));
+    expect((await screen.findByRole("status")).textContent).toContain("Contract Reviewer was deleted.");
     expect(deleteListing).toHaveBeenCalledWith(IDS.listing);
   });
 

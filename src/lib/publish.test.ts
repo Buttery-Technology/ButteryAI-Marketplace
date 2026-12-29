@@ -130,6 +130,8 @@ describe("draftToRequest", () => {
   it("sends a changelog only when written", () => {
     expect(draftToRequest(base({ changelog: " " }), "edit")).not.toHaveProperty("changelog");
     expect(draftToRequest(base({ changelog: "Tighter prompt." }), "edit").changelog).toBe("Tighter prompt.");
+    expect(draftToRequest(base({ changelog: " " }), "create")).not.toHaveProperty("changelog");
+    expect(draftToRequest(base({ changelog: " First version. " }), "create").changelog).toBe("First version.");
   });
 });
 

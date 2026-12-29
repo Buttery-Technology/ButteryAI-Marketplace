@@ -2,6 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useApi } from "@/api/context";
 import { useResource } from "@/api/useResource";
 import { ErrorView } from "@/components/ErrorView/ErrorView";
+import { flashState } from "@/components/Flash/Flash";
 import { Notice } from "@/components/Notice/Notice";
 import { SignInLink } from "@/components/SignInLink/SignInLink";
 import { listingToDraft } from "@/lib/publish";
@@ -35,10 +36,10 @@ function EditLoader({ slug }: { slug: string }) {
         initial={listingToDraft(l)}
         slug={l.slug ?? l.id}
         save={(body) => api.updateListing(l.id, body)}
-        onSaved={() => navigate("/me")}
+        onSaved={() => navigate("/me", { state: flashState({ kind: "saved" }) })}
         onDelete={async () => {
           await api.deleteListing(l.id);
-          navigate("/me");
+          navigate("/me", { state: flashState({ kind: "deleted", title: l.title }) });
         }}
       />
     </div>
