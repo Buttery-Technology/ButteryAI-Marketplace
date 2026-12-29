@@ -1,4 +1,5 @@
 import { Route, Routes, useParams } from "react-router-dom";
+import { Flash } from "@/components/Flash/Flash";
 import { Footer } from "@/components/Footer/Footer";
 import { Header } from "@/components/Header/Header";
 import { parseAtHandle } from "@/lib/routes";
@@ -40,6 +41,7 @@ export default function App() {
     <>
       <Header />
       <main id="main">
+        <Flash />
         <AppRoutes />
       </main>
       <Footer />

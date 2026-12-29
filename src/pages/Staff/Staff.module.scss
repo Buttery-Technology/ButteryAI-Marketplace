@@ -1,0 +1,227 @@
+@use "@/styles/mixins" as *;
+@use "@/styles/tokens" as *;
+
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 64px 24px 96px;
+
+  @include mq(600) {
+    padding: 40px 20px 72px;
+  }
+}
+
+.title {
+  margin: 0 0 28px;
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 40px;
+  line-height: 1.1;
+  color: $text;
+
+  @include mq(600) {
+    font-size: 30px;
+  }
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid $hairline;
+}
+
+.tab {
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid $hairline;
+  border-radius: $radius-pill;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  color: $text;
+  cursor: pointer;
+  transition:
+    border-color 0.15s $ease,
+    color 0.15s $ease;
+
+  &[aria-selected="true"] {
+    border-color: $blue;
+    color: $blue;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 2px;
+  }
+}
+
+.panel {
+  padding-top: 8px;
+}
+
+.group + .group {
+  margin-top: 24px;
+}
+
+.groupTitle {
+  margin: 24px 0 0;
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 20px;
+  color: $text;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item + .item {
+  border-top: 1px solid $hairline;
+}
+
+.row,
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 0;
+}
+
+.log {
+  gap: 4px;
+  padding: 16px 0;
+}
+
+.rowTitle {
+  margin: 0;
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 19px;
+  line-height: 1.3;
+  color: $text;
+  overflow-wrap: anywhere;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: $blue;
+    }
+  }
+
+  q {
+    font-family: inherit;
+  }
+}
+
+.meta {
+  margin: 0;
+  font-size: 14px;
+  color: $text-secondary;
+
+  a {
+    color: $blue;
+    text-decoration: none;
+  }
+}
+
+.kind {
+  font-family: var(--sf-pro-rounded-bold);
+  color: $text;
+}
+
+.text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: $text;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.id {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  color: $text-secondary;
+  overflow-wrap: anywhere;
+}
+
+a.id {
+  color: $blue;
+  text-decoration: none;
+}
+
+.quiet {
+  margin: 24px 0 0;
+  font-size: 14px;
+  color: $text-secondary;
+
+  .log & {
+    margin: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.noteField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 14px;
+  color: $text;
+}
+
+.note {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid $hairline;
+  border-radius: $radius-tile;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  color: $text;
+  resize: vertical;
+
+  &::placeholder {
+    color: $muted;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 1px;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.danger {
+  color: $red-ink;
+}
+
+.alert {
+  margin: 0;
+  font-size: 14px;
+  color: $red-ink;
+}
+
+.done {
+  margin: 0;
+  font-size: 14px;
+  color: $green-ink;
+}

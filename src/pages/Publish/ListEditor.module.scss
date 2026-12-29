@@ -1,0 +1,35 @@
+@use "@/styles/tokens" as *;
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 18px;
+  color: $text;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-left: 16px;
+  border-left: 2px solid $hairline;
+}
+
+.short {
+  min-height: 80px;
+}
+
+.remove {
+  align-self: flex-start;
+  font-size: 14px;
+}
+
+.add {
+  align-self: flex-start;
+}

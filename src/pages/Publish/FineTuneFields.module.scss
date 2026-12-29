@@ -1,0 +1,31 @@
+@use "@/styles/tokens" as *;
+
+.fineTune,
+.details,
+.catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.catalog {
+  gap: 12px;
+}
+
+.pinned {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 14px;
+  color: $text-secondary;
+
+  dt {
+    font-family: var(--sf-pro-rounded-bold);
+    color: $text;
+  }
+
+  dd {
+    margin: 0;
+  }
+}

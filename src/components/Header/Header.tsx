@@ -4,6 +4,7 @@ import { useApi } from "@/api/context";
 import logo from "@/assets/logos/ButteryAI-Logo.svg";
 import { Notice } from "@/components/Notice/Notice";
 import { SignInLink } from "@/components/SignInLink/SignInLink";
+import { STAFF_QUEUE_EVENT } from "@/lib/staff";
 import { useSession } from "@/session/SessionContext";
 import styles from "./Header.module.scss";
 
@@ -15,6 +16,13 @@ function useStaffQueue(isStaff: boolean): number | null {
   const api = useApi();
   const { pathname } = useLocation();
   const [count, setCount] = useState<number | null>(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!isStaff) return;
+    const bump = () => setTick((t) => t + 1);
+    window.addEventListener(STAFF_QUEUE_EVENT, bump);
+    return () => window.removeEventListener(STAFF_QUEUE_EVENT, bump);
+  }, [isStaff]);
   useEffect(() => {
     if (!isStaff) return;
     let live = true;
@@ -25,7 +33,7 @@ function useStaffQueue(isStaff: boolean): number | null {
     return () => {
       live = false;
     };
-  }, [api, isStaff, pathname]);
+  }, [api, isStaff, pathname, tick]);
   return isStaff ? count : null;
 }
 
