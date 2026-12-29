@@ -1,0 +1,160 @@
+@mixin mq($size) {
+  $finalSize: $size + px;
+  @media only screen and (max-width: $finalSize) {
+    @content;
+  }
+}
+
+// Shared outer shell for landing sections (matches Figma rhythm)
+@mixin sectionShell {
+  position: relative;
+  max-width: 1543px;
+  margin-inline: auto;
+  padding-block: 112px;
+  padding-inline: 80px;
+
+  @include mq(1200) {
+    padding-block: 88px;
+    padding-inline: 40px;
+  }
+
+  @include mq(768) {
+    padding-block: 64px;
+    padding-inline: 20px;
+  }
+}
+
+// Pill tag used on pillar cards / chips
+@mixin pillTag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 10px 22px;
+  border-radius: 24px;
+  background-color: var(--buttery-gray-3);
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--buttery-black);
+  white-space: nowrap;
+}
+
+// Centered section heading (big title with optional blue <span> accent)
+@mixin headerTitle {
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 34px;
+  line-height: 1.1;
+  color: var(--buttery-black);
+  text-wrap: balance;
+
+  span {
+    color: var(--buttery-blue);
+  }
+
+  @include mq(1200) {
+    font-size: 30px;
+  }
+
+  @include mq(768) {
+    font-size: 26px;
+  }
+}
+
+@mixin headerSubtitle {
+  font-family: var(--sf-pro-text);
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.4;
+  color: var(--dark-gray);
+
+  @include mq(1200) {
+    font-size: 18px;
+  }
+
+  @include mq(768) {
+    font-size: 16px;
+  }
+}
+
+@mixin cardBase {
+  background-color: var(--card-bg);
+  border-radius: 22px;
+  padding: 22px;
+}
+
+@mixin scaleAnimation {
+  transition: 0.3s;
+  transition-timing-function: cubic-bezier(0.2, 1, 0.2, 1.4);
+
+  &:not(:disabled):hover {
+    transform: scale(1.1);
+  }
+}
+
+@mixin storyHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+@mixin storyEyebrow {
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 14px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: var(--buttery-blue);
+}
+
+@mixin storyTitle {
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 52px;
+  line-height: 1.06;
+  letter-spacing: -1.4px;
+  color: var(--buttery-black);
+  text-wrap: balance;
+  margin-top: 14px;
+
+  span {
+    color: var(--buttery-blue);
+  }
+
+  @include mq(1200) {
+    font-size: 44px;
+    letter-spacing: -1px;
+  }
+
+  @include mq(768) {
+    font-size: 34px;
+    letter-spacing: -0.6px;
+  }
+
+  @include mq(480) {
+    font-size: 30px;
+  }
+}
+
+@mixin storySubtitle {
+  font-family: var(--sf-pro-text);
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  max-width: 720px;
+  margin-top: 18px;
+  text-wrap: pretty;
+
+  @include mq(768) {
+    font-size: 17px;
+  }
+}
+
+@mixin storyCard {
+  background: #fff;
+  border: 1px solid var(--surface-line);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(5, 17, 34, 0.04), 0 10px 28px rgba(5, 17, 34, 0.07);
+}
