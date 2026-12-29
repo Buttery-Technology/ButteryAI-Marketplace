@@ -27,7 +27,7 @@ function ModelBody({ entry }: { entry: ModelEntry }) {
   const about = entry.listing.summary.trim();
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <RecordWindow
         className={styles.window}
         title={
@@ -67,7 +67,7 @@ function ModelBody({ entry }: { entry: ModelEntry }) {
         <RecordRow label="Scores">Not scored yet.</RecordRow>
         <ListingConversation detail={detail} />
       </RecordWindow>
-    </main>
+    </div>
   );
 }
 

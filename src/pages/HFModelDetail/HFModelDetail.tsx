@@ -38,7 +38,7 @@ function HFBody({ lookup }: { lookup: HFLookup }) {
   const checked = formatDay(info.fetchedAt);
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       {info.stale ? (
         <p className={styles.banner} role="status">
           Information may be out of date
@@ -96,7 +96,7 @@ function HFBody({ lookup }: { lookup: HFLookup }) {
         <RecordRow label="Deploy">Deploy from Hugging Face is coming</RecordRow>
         <ListingConversation detail={detail} />
       </RecordWindow>
-    </main>
+    </div>
   );
 }
 

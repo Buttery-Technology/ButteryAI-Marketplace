@@ -13,6 +13,7 @@ describe("listing redirects", () => {
     const r = renderWithApp(<App />, { api: fakeApi({ getListing, getHF }), route: `/systems/${IDS.listing2}` });
     expect((await screen.findByRole("heading", { level: 1, name: "owner/repo" })).textContent).toBe("owner/repo");
     expect(r.location()).toBe("/models/hf/owner/repo");
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(getListing).toHaveBeenCalledWith(IDS.listing2);
     expect(getHF).toHaveBeenCalledWith("owner", "repo");
     expect(screen.queryByText("We couldn't find that.")).toBeNull();
@@ -26,6 +27,7 @@ describe("listing redirects", () => {
     const r = renderWithApp(<App />, { api: fakeApi({ getListing, listModels }), route: `/systems/${IDS.listing2}` });
     expect((await screen.findByRole("heading", { level: 1, name: "GPT-5" })).textContent).toBe("GPT-5");
     expect(r.location()).toBe("/models/openai/gpt-5");
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(listModels).toHaveBeenCalledWith({ provider: "openai", modelId: "gpt-5" });
   });
 
