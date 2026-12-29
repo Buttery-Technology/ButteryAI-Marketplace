@@ -23,7 +23,7 @@ describe("client", () => {
   it("sends JSON bodies with Content-Type and never X-Buttery-Org", async () => {
     const { client, fetchFn } = setup(res(201, { id: "A" }));
     await client.send("POST", "/marketplace/reports", { note: "n" });
-    const init = fetchFn.mock.calls[0][1] as RequestInit;
+    const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(Object.keys(init.headers as Record<string, string>).sort()).toEqual(["Accept", "Content-Type"]);
     expect(init.body).toBe('{"note":"n"}');
   });
@@ -37,7 +37,7 @@ describe("client", () => {
     expect(err).toMatchObject({ status: 409, code: "SLUG_TAKEN", message: "m", details: { a: 1 } });
   });
   it("handles a non-JSON 502 and a network failure", async () => {
-    const a = await setup(res(502, undefined, "<html>bad gateway</html>")).client.get("/x").catch((e) => e);
+    const a = (await setup(res(502, undefined, "<html>bad gateway</html>")).client.get("/x").catch((e) => e)) as ApiError;
     expect(a).toMatchObject({ status: 502, code: undefined });
     expect(a.message).not.toContain("<html>");
     const fetchFn = vi.fn(async () => { throw new TypeError("fail"); });
