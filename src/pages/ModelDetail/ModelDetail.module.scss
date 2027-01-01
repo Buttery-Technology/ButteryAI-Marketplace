@@ -1,0 +1,85 @@
+@use "@/styles/mixins" as *;
+@use "@/styles/tokens" as *;
+
+.page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+
+  @include mq(600) {
+    padding: 28px 12px 64px;
+  }
+
+  a:not([class]) {
+    color: $blue;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
+}
+
+.loading {
+  min-height: 60vh;
+}
+
+.window {
+  font-size: 15px;
+}
+
+.head {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 16px;
+  padding: 20px 0;
+  font-family: var(--sf-pro-text);
+}
+
+.mark {
+  flex: none;
+  width: 44px;
+  height: 48px;
+}
+
+.titles {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 30px;
+  line-height: 1.15;
+  color: $text;
+  overflow-wrap: anywhere;
+
+  @include mq(600) {
+    font-size: 24px;
+  }
+}
+
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+  color: $text-secondary;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}

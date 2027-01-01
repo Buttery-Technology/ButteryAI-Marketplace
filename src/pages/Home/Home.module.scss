@@ -1,0 +1,135 @@
+@use "@/styles/mixins" as *;
+@use "@/styles/tokens" as *;
+
+.hero {
+  @include storyHeader;
+  padding: 96px 24px 0;
+
+  @include mq(768) {
+    padding-top: 64px;
+  }
+}
+
+.headline {
+  @include storyTitle;
+  margin-top: 0;
+
+  em {
+    font-style: normal;
+    color: $blue;
+  }
+}
+
+.sub {
+  @include storySubtitle;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 640px;
+  height: 60px;
+  margin-top: 36px;
+  padding: 0 10px 0 24px;
+  border: 1px solid $hairline;
+  border-radius: $radius-pill;
+  background: #fff;
+  box-shadow: $panel-shadow;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &:focus-within {
+    border-color: $blue;
+    box-shadow: 0 0 0 3px rgba(40, 142, 210, 0.15);
+  }
+
+  @include mq(480) {
+    padding-left: 18px;
+  }
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  font-family: var(--sf-pro-text);
+  font-size: 17px;
+  color: $text;
+  outline: none;
+
+  &::placeholder {
+    color: $muted;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 760px;
+  margin-top: 24px;
+}
+
+.chip {
+  height: 38px;
+  padding: 0 18px;
+  border: 1px solid $hairline;
+  border-radius: $radius-pill;
+  background: #fff;
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 14px;
+  color: $text-secondary;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    border-color: rgba(40, 142, 210, 0.45);
+    color: $text;
+  }
+
+  &[aria-pressed="true"] {
+    border-color: $blue;
+    color: $blue;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 2px;
+  }
+}
+
+.section {
+  @include sectionShell;
+  max-width: 1180px;
+}
+
+.sectionTitle {
+  @include headerTitle;
+  margin-bottom: 24px;
+}
+
+.empty {
+  font-size: 17px;
+  line-height: 1.5;
+  color: $text-secondary;
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 640px;
+  margin: 48px auto 0;
+  padding: 0 24px;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.5;
+  color: $text-secondary;
+}

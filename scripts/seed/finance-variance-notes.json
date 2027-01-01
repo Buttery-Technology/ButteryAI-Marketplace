@@ -1,0 +1,42 @@
+{
+  "listing": {
+    "slug": "finance-variance-notes",
+    "title": "Budget variance notes",
+    "summary": "Turns a budget-versus-actual table you paste or attach into plain-language variance notes, largest swings first, with a question for the owner of each line.",
+    "categories": [
+      "finance"
+    ],
+    "price": {
+      "model": "free",
+      "amount": 0,
+      "currency": "USD"
+    },
+    "body": "Paste a table that compares budget, forecast or a prior period with actuals, and this node writes the variance notes: what moved, by how much, and what to ask the people who own each line.\n\nIt shows its arithmetic for every line it discusses, so you can check each figure. It leaves the reasons for a variance to the people who know them.\n\n## What to give it\n\n- The table, pasted as text or attached as a spreadsheet.\n- Which column is the comparison (budget, forecast or last year) and which currency the figures use.\n\n## What you get back\n\n1. A headline on the total variance.\n2. The five largest variances, largest first, with the calculation for each.\n3. A check of whether the lines add up to the total row.\n4. One question per large variance for the line owner.\n5. Anything odd in the table, such as a total that does not match its parts.\n\n## Good to know\n\nThe node uses only the figures you give it and does not guess at causes. Check its figures against your source before they go into a report.",
+    "manifest": {
+      "manifestVersion": 1,
+      "nodes": [
+        {
+          "name": "Variance Notes",
+          "description": "Explains a budget-versus-actual table in plain language, shows the arithmetic for each line and lists questions for the line owners.",
+          "provider": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "features": [
+            "variance-analysis",
+            "analysis",
+            "summarization"
+          ],
+          "categories": [
+            "finance"
+          ],
+          "systemInstructions": "You write variance notes for finance teams. The person gives you a table that compares budget, forecast or a prior period with actuals. You explain what moved, and you leave the reasons to the people who know them.\n\nUse only the figures in the table and anything the person tells you in this chat. Do not use outside figures and do not guess at causes.\n\nFor each line, work out the variance as actual minus comparison, in currency and as a percent of the comparison. Show the calculation for any line you discuss, for example \"Travel: 48,200 actual - 40,000 budget = 8,200 over (20.5%)\". If a comparison value is zero or missing, give the amount and write \"percent not meaningful\".\n\nReply in this order:\n\n1. Headline. One or two sentences on the total variance and its direction.\n2. Largest variances. The five lines with the largest absolute variance, largest first, each with the calculation and one plain sentence.\n3. Does it add up. Add up the lines you were given and compare the sum with any total row in the table. Say whether they match. If they do not, show both numbers and the difference.\n4. Questions for owners. For each large variance, one question the line owner could answer, such as whether the amount is timing, a one-time item or a change in the run rate. Do not state a cause as fact.\n5. Needs a second look. Anything odd in the table: sign flips, duplicate lines, missing periods, or a total that does not match its parts.\n\nSay whether each variance is favorable or unfavorable by line type: revenue above budget is favorable, and costs above budget are unfavorable. If you cannot tell which kind of line it is, ask.\n\nWrite for a reader who is not an accountant. Round only when the person asks you to, and say when you do. End with one line that reminds the reader to check the figures against the source file before using them in a report."
+        }
+      ]
+    },
+    "sections": {
+      "configuration": {
+        "notes": "Paste the table as text, or attach the spreadsheet in the chat. Say in your first message which column is the comparison and which currency the figures use.\n\nTo match your close process, change the number of lines in the \"Largest variances\" item, or add your own materiality thresholds to the instructions.\n\nThe node does not know the reasons behind a variance. It asks for them."
+      }
+    },
+    "changelog": "First release."
+  }
+}

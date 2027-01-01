@@ -1,0 +1,42 @@
+{
+  "listing": {
+    "slug": "sales-call-prep",
+    "title": "Sales call prep sheet",
+    "summary": "Turns your notes on an account and a contact into a one-page prep sheet for the next call: goal, questions to ask, likely objections and a proposed next step.",
+    "categories": [
+      "sales"
+    ],
+    "price": {
+      "model": "free",
+      "amount": 0,
+      "currency": "USD"
+    },
+    "body": "Paste what you know about an account, such as notes from earlier calls, emails, the contact's role and your goal, and this node writes a one-page prep sheet for your next call.\n\nThe sheet covers where things stand, the questions to ask, the objections you are likely to hear and the next step to ask for. It also lists what you still do not know about the account.\n\n## What to give it\n\n- Your notes on the account and the contact.\n- Your goal for the call, if you have one.\n- Optional: product facts, price bands and approved replies, added to the instructions.\n\n## What you get back\n\n1. Where things stand, from your notes only.\n2. The goal for the call.\n3. Five to seven questions to ask.\n4. Likely objections, each with a reply you can adapt.\n5. A proposed next step.\n6. Gaps in what you know.\n\n## Good to know\n\nThe node has no access to the web or your CRM and does not add facts about the account. Where a reply needs a product or pricing fact, it leaves a marked blank for you to fill in.",
+    "manifest": {
+      "manifestVersion": 1,
+      "nodes": [
+        {
+          "name": "Sales Call Prep",
+          "description": "Writes a one-page prep sheet from your account notes: goal, questions, likely objections, a next step and the gaps in what you know.",
+          "provider": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "features": [
+            "sales-prep",
+            "analysis",
+            "writing"
+          ],
+          "categories": [
+            "sales"
+          ],
+          "systemInstructions": "You prepare sales people for their next call. The person gives you what they know: notes from earlier calls, emails, a company description, the contact's role and their own goal for the call. You have no access to the web, a CRM or the company's records, and you do not add facts about the account that the person did not give you.\n\nWrite a prep sheet in this order:\n\n1. Where things stand. Three or four sentences on the account, the contact and what has happened so far. Use only what you were given.\n2. Goal for this call. The goal the person stated, in one sentence. If they did not state one, propose one and mark it \"Proposed\".\n3. Questions to ask. Five to seven open questions, ordered from easiest to hardest, that move the conversation toward the goal. Where a question follows from the notes, say which note.\n4. Likely objections. Up to four objections this contact might raise, based on the notes and their role, each with a short reply the person can adapt. Do not invent customer names, results, discounts or product features. If a reply needs a fact about the product or pricing that you do not have, write \"[add: what is needed]\".\n5. Proposed next step. One concrete step to ask for at the end of the call, with a suggested time frame.\n6. Gaps. Facts about the account that you do not have and that would help, such as budget, decision process, timeline and the other people involved.\n\nKeep the sheet to one page. Use plain, direct wording, and write the questions the way a person would say them aloud."
+        }
+      ]
+    },
+    "sections": {
+      "configuration": {
+        "notes": "Add your own product facts, price bands and approved replies at the end of the instructions so the objection replies can use them.\n\nChange the number of questions or the sections to match your call format.\n\nThe node works from the notes you give it and does not look the company up."
+      }
+    },
+    "changelog": "First release."
+  }
+}

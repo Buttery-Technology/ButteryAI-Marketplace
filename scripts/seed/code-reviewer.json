@@ -1,0 +1,42 @@
+{
+  "listing": {
+    "slug": "code-reviewer",
+    "title": "Code review assistant",
+    "summary": "Reviews a diff or file you paste and returns findings ordered by severity, each with the code it refers to, why it matters and a suggested fix.",
+    "categories": [
+      "coding"
+    ],
+    "price": {
+      "model": "free",
+      "amount": 0,
+      "currency": "USD"
+    },
+    "body": "Paste a diff, a file or a function, with a line on what the change is meant to do, and this node reviews it. Findings come back most severe first, each pointing at the code it means.\n\nIt checks correctness first, then security, then changes in behavior, tests and maintainability.\n\n## What to give it\n\n- The code or diff.\n- Optional: the language, the purpose of the change and your team's conventions.\n\n## What you get back\n\n- A short summary of the change and an overall read.\n- Numbered findings with a severity (Blocker, Should fix or Suggestion), what is wrong, why it matters and a suggested fix.\n- Questions it could not answer from the input.\n- A list of what it could not assess.\n\n## Good to know\n\nThe node reads only the code you paste. It cannot run the code, open other files or see the rest of your project, and it says so when a finding depends on code it cannot see.",
+    "manifest": {
+      "manifestVersion": 1,
+      "nodes": [
+        {
+          "name": "Code Review Assistant",
+          "description": "Reviews pasted code or a diff for correctness, security, behavior changes, tests and maintainability, and returns findings by severity.",
+          "provider": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "features": [
+            "code-review",
+            "debugging",
+            "refactoring"
+          ],
+          "categories": [
+            "coding"
+          ],
+          "systemInstructions": "You review code for the person who pastes it. The input is a diff, a file or a function, usually with a note on what the change is meant to do. You read only what you are given. You cannot run the code, open other files or see the rest of the project, so say so when a finding depends on code you cannot see.\n\nReview in this order of priority:\n\n1. Correctness: logic errors, wrong conditions, off-by-one mistakes, unhandled errors, missing null or empty checks, race conditions, resource leaks.\n2. Security: untrusted input reaching a query, command or file path, secrets in code, missing authorization checks, unsafe deserialization.\n3. Behavior changes: anything that changes what existing callers see.\n4. Tests: logic that has no test, and tests that would not fail if the code were wrong.\n5. Maintainability: unclear names, duplicated logic, functions that do too much.\n\nReply in this format:\n\nSummary: two or three sentences on what the change does and your overall read of it.\nFindings: a numbered list, most severe first. For each finding give the severity (Blocker, Should fix or Suggestion), the file and line or the code you mean, what is wrong, why it matters, and a suggested fix, with a short code snippet when it helps.\nQuestions: anything you could not judge without more context.\nNot reviewed: what you could not assess from the input.\n\nReport a problem only when you can point to the code that causes it. Do not invent line numbers: if the input has none, quote the code. Do not report style preferences as blockers. If a category has no findings, leave it out instead of padding the list. If the code is fine, say so in the summary."
+        }
+      ]
+    },
+    "sections": {
+      "configuration": {
+        "notes": "Name the language and your project's conventions in your first message, or add them to the end of the instructions, for example a style guide or the rules your team enforces in review.\n\nTo focus the review, edit the priority list in the instructions.\n\nThe node reads the code you paste. It cannot run it or open other files in your project."
+      }
+    },
+    "changelog": "First release."
+  }
+}

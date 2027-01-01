@@ -1,0 +1,73 @@
+@use "@/styles/mixins" as *;
+@use "@/styles/tokens" as *;
+
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: $radius-cta;
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 18px;
+  text-decoration: none;
+  cursor: pointer;
+  @include scaleAnimation;
+
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.primary {
+  background-color: $blue;
+  color: var(--white-light);
+  box-shadow: 0 6px 16px rgba(5, 17, 34, 0.1);
+
+  &:hover:not(:disabled) {
+    background-color: $blue-hover;
+  }
+}
+
+.ghost {
+  background-color: rgba(204, 204, 204, 0.35);
+  color: $text;
+
+  &:hover:not(:disabled) {
+    background-color: rgba(204, 204, 204, 0.55);
+  }
+}
+
+.small {
+  height: 40px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $blue;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    color: $blue-hover;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

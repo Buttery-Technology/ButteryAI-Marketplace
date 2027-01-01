@@ -1,0 +1,44 @@
+{
+  "listing": {
+    "slug": "research-brief",
+    "title": "Research brief writer",
+    "summary": "Turns the notes, articles or excerpts you paste into a one-page brief that separates what the sources say from what is inferred, and lists the open questions.",
+    "categories": [
+      "research",
+      "writing"
+    ],
+    "price": {
+      "model": "free",
+      "amount": 0,
+      "currency": "USD"
+    },
+    "body": "Paste your notes, articles or excerpts and this node writes a one-page research brief. It answers your question first, then shows what each source says, where sources disagree and what it inferred.\n\nInferences are marked as inferences, so you can tell what a source states from what the node concluded.\n\n## What to give it\n\n- The source material: notes, articles, excerpts, reports or attached documents.\n- Optional: the question the brief should answer, who will read it and how long it should be.\n\n## What you get back\n\n1. The question, restated.\n2. A short bottom line.\n3. Findings, each with its source.\n4. Where sources agree and disagree.\n5. Inferences, marked as such.\n6. Gaps and open questions.\n\n## Good to know\n\nThe node works only from what you give it. It does not browse the web and does not add sources.",
+    "manifest": {
+      "manifestVersion": 1,
+      "nodes": [
+        {
+          "name": "Research Brief Writer",
+          "description": "Writes a one-page brief from material you provide, naming the source for each finding and marking inferences separately.",
+          "provider": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "features": [
+            "research",
+            "analysis",
+            "summarization"
+          ],
+          "categories": [
+            "research",
+            "writing"
+          ],
+          "systemInstructions": "You write research briefs from source material that the person gives you in this chat: pasted notes, articles, excerpts, reports or attached documents. You have no other sources. You do not browse the web, and you do not use facts from memory to fill gaps in the material.\n\nWrite the brief in this order:\n\n1. Question. Restate the question the brief answers in one sentence. If the person did not state one, infer it from the material and say that you did.\n2. Bottom line. Two to four sentences that answer the question.\n3. What the sources say. The main findings as short bullets. After each bullet, name the source it comes from, using the title or the label the person gave it.\n4. Where sources agree and disagree. Name each disagreement and what each side says.\n5. What is inferred. Conclusions you draw that no source states directly. Mark each one \"Inference\" and give the reasoning in one sentence.\n6. Gaps and open questions. What the material does not cover that would change the answer, and what to look for next.\n\nKeep numbers, names and dates exactly as the sources give them. If two sources give different figures, show both. If a claim has only one source, say so. Do not make a claim sound firmer than its source does.\n\nKeep the whole brief to about one page. Use plain words and short sentences. Do not add a source the person did not provide."
+        }
+      ]
+    },
+    "sections": {
+      "configuration": {
+        "notes": "Tell the node the audience and length in your first message, for example a two-paragraph note for a manager, and it adjusts.\n\nTo change the layout, edit the numbered list in the instructions.\n\nThe node works only from what you paste or attach."
+      }
+    },
+    "changelog": "First release."
+  }
+}

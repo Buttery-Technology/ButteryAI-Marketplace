@@ -1,0 +1,11 @@
+.item {
+  display: flex;
+  min-width: 0;
+}
+
+.link {
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+  cursor: pointer;
+}

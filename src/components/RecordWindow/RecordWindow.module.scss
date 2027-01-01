@@ -1,0 +1,76 @@
+@use "@/styles/mixins" as *;
+@use "@/styles/tokens" as *;
+
+.window {
+  overflow: hidden;
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--surface-line);
+  border-radius: $radius-window;
+  box-shadow: $window-shadow;
+  font-family: var(--sf-pro-text);
+  color: var(--buttery-black);
+  text-align: left;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--surface-line);
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 14px;
+  line-height: 1.2;
+
+  @include mq(480) {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+}
+
+.body {
+  padding: 4px 20px 6px;
+
+  @include mq(480) {
+    padding: 2px 12px 4px;
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 12px;
+  min-height: 44px;
+  padding: 12px 0;
+  border-top: 1px solid $hairline-soft;
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  @include mq(1200) {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+
+  @include mq(600) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+}
+
+.label {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.value {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}

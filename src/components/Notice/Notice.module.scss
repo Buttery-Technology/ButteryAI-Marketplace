@@ -1,0 +1,72 @@
+@use "@/styles/mixins" as *;
+@use "@/styles/tokens" as *;
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 96px 24px;
+  text-align: center;
+
+  @include mq(600) {
+    padding: 64px 20px;
+  }
+}
+
+.title {
+  margin: 0;
+  font-family: var(--sf-pro-rounded-bold);
+  font-size: 34px;
+  line-height: 1.15;
+  color: $text;
+
+  @include mq(600) {
+    font-size: 28px;
+  }
+}
+
+.body {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: $text-secondary;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  max-width: 712px;
+  margin: 0 auto;
+  padding: 12px 12px 12px 18px;
+  border-radius: $radius-tile;
+  background: $green-bg;
+
+  .title {
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.45;
+    color: $green-ink;
+  }
+
+  .body {
+    font-size: 15px;
+  }
+
+  .actions {
+    margin-top: 0;
+  }
+}

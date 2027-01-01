@@ -1,0 +1,92 @@
+@use "@/styles/mixins" as *;
+@use "@/styles/tokens" as *;
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 14px 12px;
+  border: $tile-border;
+  border-radius: $radius-tile;
+  background: #fff;
+  color: var(--buttery-black);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: rgba(40, 142, 210, 0.45);
+    box-shadow: 0 0 0 3px rgba(40, 142, 210, 0.1);
+    outline: none;
+  }
+
+  @include mq(480) {
+    padding: 11px 10px 10px;
+    border-radius: 12px;
+  }
+}
+
+.mark {
+  flex: none;
+  width: 30px;
+  height: 33px;
+}
+
+.name {
+  margin-top: 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--buttery-black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary {
+  display: -webkit-box;
+  margin-top: 10px;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: $muted;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  @include mq(900) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include mq(520) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
