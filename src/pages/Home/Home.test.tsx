@@ -40,7 +40,7 @@ describe("Home", () => {
     expect(await screen.findByText("Newest One")).toBeTruthy();
     expect(await screen.findByText("GPT-5")).toBeTruthy();
     expect(listListings).toHaveBeenCalledWith({ publisher: "buttery_team", sort: "popular", limit: 6 });
-    expect(listListings).toHaveBeenCalledWith({ sort: "newest", limit: 12 });
+    expect(listListings).toHaveBeenCalledWith({ kind: "system", sort: "newest", limit: 12 });
     expect(listModels).toHaveBeenCalledWith({ sort: "popular", limit: 12 });
     expect(screen.getByRole("link", { name: /GPT-5/ }).getAttribute("href")).toBe("/models/openai/gpt-5");
     expect(screen.getByRole("link", { name: /Featured One/ }).getAttribute("href")).toBe("/systems/featured-one");

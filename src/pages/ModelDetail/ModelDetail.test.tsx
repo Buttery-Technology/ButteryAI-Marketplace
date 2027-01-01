@@ -36,15 +36,23 @@ describe("ModelDetail", () => {
     renderModel(api);
     expect((await screen.findByRole("heading", { level: 1, name: "GPT-5" })).textContent).toBe("GPT-5");
     expect(listModels).toHaveBeenCalledWith({ provider: "openai", modelId: "gpt-5" });
-    expect(fact("Provider")).toBe("openai");
+    expect(fact("Provider")).toBe("OpenAI");
     expect(fact("Family")).toBe("gpt");
     expect(fact("Tier")).toBe("Frontier");
     expect(fact("Context window")).toBe("400,000 tokens");
     expect(fact("Output limit")).toBe("128,000 tokens");
     expect(fact("Query support")).toBe("Text, Image");
     expect(fact("Categories")).toBe("Coding, Research");
-    expect(fact("Price")).toBe("Free");
+    expect(fact("Price")).toBe("Uses ButteryAI credits");
+    expect(within(header()).queryByText("Free")).toBeNull();
+    expect(within(header()).getByText("OpenAI")).toBeTruthy();
     await waitFor(() => expect(getListing).toHaveBeenCalledWith(IDS.listing2));
+  });
+
+  it("names providers the catalog spells in lower case", async () => {
+    renderModel(modelApi({}, [modelEntry({ provider: "meta", modelId: "gpt-5" })]).api, "/models/meta/gpt-5");
+    await screen.findByRole("heading", { level: 1, name: "GPT-5" });
+    expect(fact("Provider")).toBe("Meta");
   });
 
   it("omits facts the catalog doesn't list", async () => {

@@ -47,6 +47,11 @@ describe("ListingTile", () => {
     expect(screen.getByRole("link", { name: /GPT-5/ }).getAttribute("href")).toBe("/models/openai/gpt-5");
   });
 
+  it("does not call a catalog model Free, since running one spends credits", () => {
+    renderWithApp(<ListingTile listing={modelEntry().listing} />);
+    expect(screen.queryByText("Free")).toBeNull();
+  });
+
   it("links a Hugging Face listing, which has no model, to its repository page", () => {
     const hf = listingSummary({ kind: "hfModel", slug: undefined, publisher: undefined, model: undefined, title: "meta-llama/Llama-3.1-8B" });
     renderWithApp(<ListingTile listing={hf} />);

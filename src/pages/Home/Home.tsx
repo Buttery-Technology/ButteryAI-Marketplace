@@ -68,7 +68,7 @@ const retryAll = (resources: Pick<Resource<unknown>, "status" | "reload">[]) => 
 export function Home() {
   const api = useApi();
   const featured = useResource(() => api.listListings({ publisher: "buttery_team", sort: "popular", limit: 6 }), [api]);
-  const newest = useResource(() => api.listListings({ sort: "newest", limit: 12 }), [api]);
+  const newest = useResource(() => api.listListings({ kind: "system", sort: "newest", limit: 12 }), [api]);
   const models = useResource(() => api.listModels({ sort: "popular", limit: 12 }), [api]);
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState<Search>({ q: "", offset: 0 });

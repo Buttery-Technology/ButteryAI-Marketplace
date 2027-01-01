@@ -15,6 +15,7 @@ import { categoryLabel, specialistForCategory } from "@/lib/categories";
 import { config } from "@/lib/config";
 import { formatTokens } from "@/lib/facts";
 import { listingPath } from "@/lib/routes";
+import { providerLabel } from "@/lib/sections";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import styles from "./ModelDetail.module.scss";
 
@@ -40,8 +41,7 @@ function ModelBody({ entry }: { entry: ModelEntry }) {
             <div className={styles.titles}>
               <h1 className={styles.title}>{entry.name}</h1>
               <p className={styles.byline}>
-                <span>{entry.provider}</span>
-                <span className={styles.badge}>Free</span>
+                <span>{providerLabel(entry.provider)}</span>
               </p>
             </div>
             <div className={styles.actions}>
@@ -56,14 +56,14 @@ function ModelBody({ entry }: { entry: ModelEntry }) {
         }
       >
         {about ? <RecordRow label="About">{about}</RecordRow> : null}
-        <RecordRow label="Provider">{entry.provider}</RecordRow>
+        <RecordRow label="Provider">{providerLabel(entry.provider)}</RecordRow>
         {entry.family ? <RecordRow label="Family">{entry.family}</RecordRow> : null}
         <RecordRow label="Tier">{categoryLabel(entry.tier)}</RecordRow>
         {entry.contextWindowSize ? <RecordRow label="Context window">{formatTokens(entry.contextWindowSize)}</RecordRow> : null}
         {entry.maxOutputTokens ? <RecordRow label="Output limit">{formatTokens(entry.maxOutputTokens)}</RecordRow> : null}
         {entry.querySupport.length > 0 ? <RecordRow label="Query support">{list(entry.querySupport)}</RecordRow> : null}
         {entry.categories.length > 0 ? <RecordRow label="Categories">{list(entry.categories)}</RecordRow> : null}
-        <RecordRow label="Price">Free</RecordRow>
+        <RecordRow label="Price">Uses ButteryAI credits</RecordRow>
         <RecordRow label="Scores">Not scored yet.</RecordRow>
         <ListingConversation detail={detail} />
       </RecordWindow>

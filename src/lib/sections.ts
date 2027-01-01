@@ -107,6 +107,8 @@ const PROVIDER_LABELS: Record<string, string> = {
   verda: "Verda",
   deepinfra: "DeepInfra",
   local: "Local",
+  meta: "Meta",
+  cohere: "Cohere",
 };
 
 export const providerLabel = (provider: string) => PROVIDER_LABELS[provider] ?? provider;

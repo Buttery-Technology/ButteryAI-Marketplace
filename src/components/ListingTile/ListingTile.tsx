@@ -27,7 +27,7 @@ export function ListingTile({ listing }: { listing: ListingSummary }) {
       <span className={tile.name}>{listing.title}</span>
       {meta ? <span className={tile.meta}>{meta}</span> : null}
       {listing.summary ? <span className={tile.summary}>{listing.summary}</span> : null}
-      <span className={tile.foot}>Free</span>
+      {listing.kind === "model" ? null : <span className={tile.foot}>Free</span>}
     </Link>
   );
 }
